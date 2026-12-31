@@ -143,7 +143,7 @@
                     STARFRONT RTS
                 </h1>
                 <p class="text-slate-200 text-sm sm:text-base mb-5">
-                    Kommandiere die <span class="text-sky-400 font-bold">Terraner-Kolonie</span> auf einem staubigen Wüstenplaneten. Baue Mineralien & Gas ab, führe Marines und Belagerungspanzer ins Gefecht und vernichte die <span class="text-rose-400 font-bold">Messiahado-Brutstätte</span>!
+                    Kommandiere die <span class="text-sky-400 font-bold">Terraner-Kolonie</span> auf einem staubigen Wüstenplaneten. Baue Mineralien & Gas ab, führe Marines und Belagerungspanzer ins Gefecht und vernichte die <span class="text-rose-400 font-bold">Vrafhagok-Brutstätte</span>!
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-xs sm:text-sm bg-black/60 border border-slate-700/80 rounded-lg p-3.5 mb-6 text-slate-300">
@@ -165,7 +165,7 @@
         <div id="endOverlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-40 p-4">
             <div class="hud-panel max-w-md w-full rounded-xl p-8 text-center border-2" id="endPanel">
                 <h2 id="endTitle" class="font-sci text-4xl font-black tracking-wider mb-3">SIEG!</h2>
-                <p id="endDesc" class="text-slate-300 text-base mb-6">Die Messiahado-Brutstätte wurde vernichtet.</p>
+                <p id="endDesc" class="text-slate-300 text-base mb-6">Die Vrafhagok-Brutstätte wurde vernichtet.</p>
                 <div id="endStats" class="text-sm text-sky-200 font-sci mb-6 bg-black/60 p-3 rounded border border-slate-700"></div>
                 <button id="restartBtn" class="hud-button font-sci text-base font-bold tracking-widest px-7 py-2.5 rounded-lg text-white border-sky-400 cursor-pointer">
                     NOCHMAL SPIELEN
@@ -250,7 +250,7 @@
     /**
      * STARFRONT RTS — 2.5D Epislog-5x74 Edition
      * Prozedurale Offscreen-Texturen, gerichtete Schatten, dynamische Lichter,
-     * dauerhafte Kampfspuren, detaillierte Terraner- & Messiahado-Modelle, Web Audio.
+     * dauerhafte Kampfspuren, detaillierte Terraner- & Vrafhagok-Modelle, Web Audio.
      */
 
     // --- SOUND-SYSTEM (Prozedurales Web Audio) ---
@@ -342,11 +342,11 @@
         command_center: { name: 'Kommandozentrale', maxHp: 950, radius: 46, isBuilding: true, supply: 15 },
         barracks:       { name: 'Kaserne', maxHp: 550, radius: 36, isBuilding: true, costMin: 150, costGas: 0 },
         depot:          { name: 'Versorgungsdepot', maxHp: 320, radius: 26, isBuilding: true, costMin: 100, costGas: 0, supply: 10 },
-        hive:           { name: 'Messiahado-Brutstätte', maxHp: 1200, radius: 54, isBuilding: true },
+        hive:           { name: 'Vrafhagok-Brutstätte', maxHp: 1200, radius: 54, isBuilding: true },
         worker:         { name: 'WBF-Arbeiter', maxHp: 55, radius: 12, speed: 98, dmg: 5, range: 26, cooldown: 0.9, costMin: 50, costGas: 0, supply: 1, carryMax: 10 },
         marine:         { name: 'Space Marine', maxHp: 65, radius: 11, speed: 105, dmg: 11, range: 165, cooldown: 0.52, costMin: 50, costGas: 0, supply: 1 },
         tank:           { name: 'Belagerungspanzer', maxHp: 210, radius: 18, speed: 74, dmg: 36, range: 240, cooldown: 1.35, costMin: 125, costGas: 50, supply: 2 },
-        messiahado_ling: { name: 'Messiahado-Stürmer', maxHp: 45, radius: 10, speed: 128, dmg: 8, range: 22, cooldown: 0.65, costMin: 0, costGas: 0, supply: 1 },
+        vrafhagok_ling: { name: 'Vrafhagok-Stürmer', maxHp: 45, radius: 10, speed: 128, dmg: 8, range: 22, cooldown: 0.65, costMin: 0, costGas: 0, supply: 1 },
         hydralisk:      { name: 'Hydralisk', maxHp: 95, radius: 14, speed: 94, dmg: 16, range: 175, cooldown: 0.85, costMin: 0, costGas: 0, supply: 1 }
     };
 
@@ -595,13 +595,13 @@
         // Gegnerbasis (Oben Rechts)
         spawnBuilding('hive', ENEMY, MAP_W - 310, 270);
         for (let i = 0; i < 4; i++) {
-            spawnUnit('messiahado_ling', ENEMY, MAP_W - 410 + i * 35, 355);
+            spawnUnit('vrafhagok_ling', ENEMY, MAP_W - 410 + i * 35, 355);
         }
 
         // Im Demo-Modus ein kleines Gefecht für den lebendigen Startbildschirm
         if (isDemo) {
             for (let i = 0; i < 4; i++) {
-                const z = spawnUnit('messiahado_ling', ENEMY, 760 + i * 28, MAP_H - 420 - (i % 2) * 30);
+                const z = spawnUnit('vrafhagok_ling', ENEMY, 760 + i * 28, MAP_H - 420 - (i % 2) * 30);
                 z.state = 'attack_move'; z.targetX = 520; z.targetY = MAP_H - 360;
             }
             const h = spawnUnit('hydralisk', ENEMY, 820, MAP_H - 390);
@@ -616,7 +616,7 @@
         if (!isDemo) {
             document.getElementById('endOverlay').classList.add('hidden');
             document.getElementById('startOverlay').classList.add('hidden');
-            showToast('Kommandozentrale online! Zerstöre die Messiahado-Brutstätte.', 'text-sky-300');
+            showToast('Kommandozentrale online! Zerstöre die Vrafhagok-Brutstätte.', 'text-sky-300');
         }
     }
 
@@ -843,14 +843,14 @@
         const hCount = Math.floor(state.wave / 2);
 
         for (let i = 0; i < zCount; i++) {
-            const u = spawnUnit('messiahado_ling', ENEMY, hive.x - 50 + Math.random() * 100, hive.y + 60 + Math.random() * 50);
+            const u = spawnUnit('vrafhagok_ling', ENEMY, hive.x - 50 + Math.random() * 100, hive.y + 60 + Math.random() * 50);
             u.state = 'attack_move'; u.targetX = cc.x; u.targetY = cc.y;
         }
         for (let i = 0; i < hCount; i++) {
             const u = spawnUnit('hydralisk', ENEMY, hive.x - 40 + Math.random() * 80, hive.y + 75 + Math.random() * 40);
             u.state = 'attack_move'; u.targetX = cc.x; u.targetY = cc.y;
         }
-        showToast(`WARNUNG: Messiahado-Welle ${state.wave} rückt vor!`, 'text-rose-400');
+        showToast(`WARNUNG: Vrafhagok-Welle ${state.wave} rückt vor!`, 'text-rose-400');
     }
 
     function findNearestEnemy(unit, maxDist = 240) {
@@ -1005,7 +1005,7 @@
             panel.className = 'hud-panel max-w-md w-full rounded-xl p-8 text-center border-2 border-emerald-400 shadow-[0_0_40px_rgba(52,211,153,0.3)]';
             title.textContent = 'SIEG!';
             title.className = 'font-sci text-4xl font-black tracking-wider mb-3 text-emerald-400';
-            desc.textContent = 'Die Messiahado-Brutstätte wurde vollständig vernichtet!';
+            desc.textContent = 'Die Vrafhagok-Brutstätte wurde vollständig vernichtet!';
         } else {
             panel.className = 'hud-panel max-w-md w-full rounded-xl p-8 text-center border-2 border-rose-500 shadow-[0_0_40px_rgba(244,63,94,0.3)]';
             title.textContent = 'NIEDERLAGE';
@@ -1040,7 +1040,7 @@
             ctx.restore();
         }
 
-        // Pulsierender Messiahado-Creep um die Brutstätte
+        // Pulsierender Vrafhagok-Creep um die Brutstätte
         const hive = state.buildings.find(b => b.owner === ENEMY && b.type === 'hive');
         if (hive) {
             const g = ctx.createRadialGradient(hive.x, hive.y, 20, hive.x, hive.y, 260 + Math.sin(state.time * 2) * 8);
@@ -1136,7 +1136,7 @@
             if (u.type === 'worker') drawWorker(u);
             else if (u.type === 'marine') drawMarine(u);
             else if (u.type === 'tank') drawTank(u);
-            else if (u.type === 'messiahado_ling') drawMessiahadoLing(u);
+            else if (u.type === 'vrafhagok_ling') drawVrafhagokLing(u);
             else if (u.type === 'hydralisk') drawHydralisk(u);
 
             drawHealthBar(u.x, u.y - u.radius - 11, u.radius * 2.2, u.hp, u.maxHp, sel || u.hp < u.maxHp);
@@ -1410,7 +1410,7 @@
         ctx.restore();
     }
 
-    function drawMessiahadoLing(u) {
+    function drawVrafhagokLing(u) {
         ctx.save();
         ctx.translate(u.x, u.y);
         ctx.rotate(u.angle);
@@ -1494,7 +1494,7 @@
         } else if (selList.length === 1) {
             const e = selList[0], s = STATS[e.type];
             elSelTitle.textContent = s.name;
-            elSelSub.textContent = e.owner === PLAYER ? 'Terraner-Einheit' : 'Messiahado-Gegner';
+            elSelSub.textContent = e.owner === PLAYER ? 'Terraner-Einheit' : 'Vrafhagok-Gegner';
             elSelCount.classList.add('hidden');
             elSelHpWrap.classList.remove('hidden');
             const pct = clamp((e.hp / e.maxHp) * 100, 0, 100);
