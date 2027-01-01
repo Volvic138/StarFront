@@ -925,25 +925,25 @@
             });
         }
 
-        // Belebte Stadt: 18 Passanten & fahrende Hover-Autos
-        if (biome === 'city') {
-            const colors = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#fb923c', '#e2e8f0'];
-            for (let i = 0; i < 18; i++) {
-                const civ = spawnUnit('civilian', PLAYER, 360 + (i % 6) * 280 + Math.random() * 60, 260 + Math.floor(i / 6) * 320 + Math.random() * 60);
-                civ.coatColor = colors[i % colors.length];
-            }
-
-            // Fahrende Hover-Autos für lebendige Straßen
-            const carColors = ['#ef4444', '#38bdf8', '#facc15', '#a855f7', '#10b981', '#f97316'];
-            for (let i = 0; i < 10; i++) {
-                const horizontal = i % 2 === 0;
-                const dir = i % 4 < 2 ? 1 : -1;
-                state.cityCars.push({
-                    x: horizontal ? Math.random() * MAP_W : (128 + Math.floor(Math.random() * 7) * 320),
-                    y: horizontal ? (128 + Math.floor(Math.random() * 5) * 280) : Math.random() * MAP_H,
-                    vx: horizontal ? dir * (110 + Math.random() * 70) : 0,
-                    vy: horizontal ? 0 : dir * (110 + Math.random() * 70),
-                    col: carColors[i % carColors.length]
+        // Dschungel-Bäume mit Hitboxen für Level 2: Die Rebellion
+        state.trees = [];
+        if (biome === 'jungle') {
+            for (let i = 0; i < 85; i++) {
+                const tx = 90 + Math.random() * (MAP_W - 180);
+                const ty = 90 + Math.random() * (MAP_H - 180);
+                // Freie Zonen um Spielerbasis, Gegner-Brutstätte und Rebellen-Außenposten
+                if (dist(tx, ty, 350, MAP_H - 310) < 250) continue;
+                if (dist(tx, ty, 540, MAP_H - 280) < 160) continue;
+                if (dist(tx, ty, MAP_W - 310, 270) < 220) continue;
+                if (dist(tx, ty, MAP_W / 2 + 40, MAP_H / 2 - 220) < 190) continue;
+                const r = 24 + Math.random() * 16;
+                state.trees.push({
+                    x: tx,
+                    y: ty,
+                    r,
+                    trunkR: r * 0.42,
+                    hueShift: Math.random() * 20 - 10,
+                    rot: Math.random() * Math.PI * 2
                 });
             }
         }
@@ -998,6 +998,18 @@
         spawnBuilding('command_center', PLAYER, 350, MAP_H - 310);
         spawnBuilding('barracks', PLAYER, 540, MAP_H - 280);
 
+        // Start-Einheiten des Spielers (WBD-Arbeiter, Marines & Panzer)
+        const startWorkers = [[260, MAP_H - 340], [240, MAP_H - 290], [270, MAP_H - 240], [310, MAP_H - 210]];
+        for (const [wx, wy] of startWorkers) {
+            const w = spawnUnit('worker', PLAYER, wx, wy);
+            w.state = 'gather';
+            w.targetResourceId = state.resources[0]?.id || null;
+        }
+        spawnUnit('marine', PLAYER, 470, MAP_H - 380);
+        spawnUnit('marine', PLAYER, 515, MAP_H - 385);
+        spawnUnit('marine', PLAYER, 560, MAP_H - 375);
+        spawnUnit('tank', PLAYER, 520, MAP_H - 340);
+
         // Mineralien & Vespene-Gas
         const pMinCoords = [[125, MAP_H - 430], [105, MAP_H - 355], [110, MAP_H - 280], [135, MAP_H - 210], [185, MAP_H - 145]];
         pMinCoords.forEach(([x, y]) => state.resources.push({ id: state.nextId++, type: 'mineral', x, y, amount: 1500, radius: 20 }));
@@ -1030,6 +1042,23 @@
             spawnUnit('marine', PLAYER, MAP_W - 165, MAP_H / 2 - 45);
             spawnUnit('marine', PLAYER, MAP_W - 165, MAP_H / 2 + 45);
             spawnUnit('tank', PLAYER, MAP_W - 210, MAP_H / 2);
+
+            // 18 Passanten in der Stadt
+            for (let i = 0; i < 18; i++) {
+                spawnUnit('civilian', PLAYER, 300 + Math.random() * (MAP_W - 600), 240 + Math.random() * (MAP_H - 480));
+            }
+            // Fahrende Hover-Autos
+            const carCols = ['#38bdf8', '#f43f5e', '#facc15', '#a855f7', '#4ade80', '#e2e8f0'];
+            for (let i = 0; i < 10; i++) {
+                const horiz = i % 2 === 0;
+                state.cityCars.push({
+                    x: horiz ? Math.random() * MAP_W : 128 + (i % 5) * 320,
+                    y: horiz ? 128 + (i % 4) * 280 : Math.random() * MAP_H,
+                    vx: horiz ? (i % 4 === 0 ? 115 : -115) : 0,
+                    vy: horiz ? 0 : (i % 3 === 0 ? 105 : -105),
+                    col: carCols[i % carCols.length]
+                });
+            }
 
             state.waveTimer = 18;
             state.minerals = 320;
@@ -1193,6 +1222,25 @@
         // Alle Einheiten aktualisieren (Bewegung, Abbau, Kampf)
         for (const u of state.units) {
             updateUnit(u, dt);
+            // Dschungel-Baum Hitboxen (Einheiten können nicht durch Bäume laufen)
+            if (state.biome === 'jungle' && state.trees.length > 0) {
+                for (const t of state.trees) {
+                    const minD = u.radius + (t.trunkR || t.r * 0.42);
+                    const dx = u.x - t.x;
+                    const dy = u.y - t.y;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < minD * minD) {
+                        const d = Math.sqrt(d2);
+                        if (d > 0.001) {
+                            const push = minD - d;
+                            u.x += (dx / d) * push;
+                            u.y += (dy / d) * push;
+                        } else {
+                            u.y = t.y + minD;
+                        }
+                    }
+                }
+            }
             // Stadt-Gebäude Hitboxen (niemand kann durch Gebäude laufen)
             if (state.biome === 'city' && state.cityProps.length > 0) {
                 for (const b of state.cityProps) {
@@ -1221,6 +1269,23 @@
             s.life -= dt;
             s.r += (s.maxR - s.r) * Math.min(1, dt * 10);
             if (s.life <= 0) state.shockwaves.splice(i, 1);
+        }
+        // Projektile bewegen & Schaden anwenden
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+            const p = state.projectiles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) {
+                const target = p.targetId ? findEntityById(p.targetId) : null;
+                if (target && target.hp > 0) target.hp -= p.dmg;
+                if (p.kind === 'shell') {
+                    spawnExplosion(p.x, p.y, 0.55, false);
+                } else {
+                    spawnFlash(p.x, p.y, 12, p.kind === 'acid' ? 'rgba(163,230,53,0.6)' : 'rgba(254,240,138,0.6)', 0.08);
+                }
+                state.projectiles.splice(i, 1);
+            }
         }
         for (let i = state.particles.length - 1; i >= 0; i--) {
             const p = state.particles[i];
@@ -1630,94 +1695,211 @@
         for (const p of state.projectiles) {
             ctx.save();
             ctx.fillStyle = p.kind === 'acid' ? '#a3e635' : (p.kind === 'shell' ? '#fb923c' : '#fef08a');
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'shell' ? 4 : 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.shadowBlur = p.kind === 'shell' ? 10 : 6;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'shell' ? 4.2 : 2.6, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
         }
 
-        // 6. Schockwellen
-        for (const s of state.shockwaves) {
+        // 5c-2. Dauerhafte Kampfspuren (Brandkrater / Schleimflecken)
+        for (const s of state.scorchMarks) {
             ctx.save();
-            ctx.strokeStyle = s.color;
-            ctx.globalAlpha = clamp(s.life / s.maxLife, 0, 1);
-            ctx.lineWidth = 3 * (s.life / s.maxLife) + 1;
-            ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = s.alpha;
+            ctx.fillStyle = s.type === 'slime' ? '#365314' : '#1c1917';
+            ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
         }
 
-        // 7. Partikel (Funken, Rauch, Dampf)
-        for (const p of state.particles) {
+        // 5c-3. Schockwellen
+        for (const sw of state.shockwaves) {
+            const alpha = clamp(sw.life / sw.maxLife, 0, 1);
             ctx.save();
-            ctx.fillStyle = p.color;
-            ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1) * (p.kind === 'smoke' ? 0.55 : 0.95);
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = 3 * alpha + 1;
+            ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
         }
 
-        // 8. Dynamische Lichtblitze (Additive Blending)
+        // 5c-4. Partikel (Funken, Feuer, Rauch)
+        for (const pt of state.particles) {
+            const alpha = clamp(pt.life / pt.maxLife, 0, 1);
+            ctx.save();
+            ctx.globalAlpha = pt.kind === 'smoke' ? alpha * 0.55 : alpha;
+            ctx.fillStyle = pt.color;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * (pt.kind === 'smoke' ? 1.2 - alpha * 0.4 : alpha + 0.3), 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        // 5c-5. Additive Lichtblitze (Mündungsfeuer & Explosionen)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (const f of state.flashes) {
-            const a = clamp(f.life / f.maxLife, 0, 1);
-            const g = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, f.r);
-            g.addColorStop(0, f.color);
+        for (const fl of state.flashes) {
+            const alpha = clamp(fl.life / fl.maxLife, 0, 1);
+            const g = ctx.createRadialGradient(fl.x, fl.y, 1, fl.x, fl.y, fl.r);
+            g.addColorStop(0, fl.color);
             g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.globalAlpha = a;
+            ctx.globalAlpha = alpha;
             ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
 
-        // 9. Atmosphärischer Staub
-        ctx.fillStyle = '#d6b48e';
-        for (const d of state.dust) {
-            ctx.globalAlpha = d.a;
-            ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-
-        // Gebäude-Vorschau
-        if (state.buildMode === 'barracks' || state.buildMode === 'depot') {
-            const wx = state.mouseX + state.camX, wy = state.mouseY + state.camY;
-            const r = STATS[state.buildMode].radius;
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 2;
-            ctx.fillRect(wx - r, wy - r, r * 2, r * 2);
-            ctx.strokeRect(wx - r, wy - r, r * 2, r * 2);
-        }
-
-        ctx.restore();
-
-        // Box-Select
+        // Auswahl-Rahmen (Drag-Box) zeichnen
         if (state.isDragging) {
-            const x = Math.min(state.dragStartX, state.mouseX);
-            const y = Math.min(state.dragStartY, state.mouseY);
+            const x = Math.min(state.dragStartX, state.mouseX) + state.camX;
+            const y = Math.min(state.dragStartY, state.mouseY) + state.camY;
             const w = Math.abs(state.mouseX - state.dragStartX);
             const h = Math.abs(state.mouseY - state.dragStartY);
+            ctx.save();
             ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
             ctx.strokeStyle = '#4ade80';
             ctx.lineWidth = 1.5;
             ctx.fillRect(x, y, w, h);
             ctx.strokeRect(x, y, w, h);
+            ctx.restore();
         }
+        ctx.restore();
+    }
+    window.addEventListener('keyup', e => { state.keys[e.key.toLowerCase()] = false; });
 
-        renderMinimap();
+    // --- MAUSSTEUERUNG (Auswählen, Ziehen & Rechtsklick-Befehle) ---
+    function getWorldPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        return { sx, sy, wx: sx + state.camX, wy: sy + state.camY };
     }
 
-    // --- DETAILLIERTE 2.5D-ZEICHENFUNKTIONEN ---
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('mousedown', e => {
+        if (!state.running || state.paused || state.demoMode) return;
+        Sound.init();
+        const { sx, sy, wx, wy } = getWorldPos(e);
+        state.mouseX = sx;
+        state.mouseY = sy;
+
+        if (e.button === 0) {
+            // Linksklick: Auswahl-Rahmen starten
+            state.isDragging = true;
+            state.dragStartX = sx;
+            state.dragStartY = sy;
+        } else if (e.button === 2) {
+            // Rechtsklick: Befehle an ausgewählte Einheiten
+            const selUnits = [...state.selectedIds]
+                .map(id => state.units.find(u => u.id === id))
+                .filter(u => u && u.owner === PLAYER && u.type !== 'civilian');
+            if (selUnits.length === 0) return;
+
+            const clickedEnemy =
+                state.units.find(u => u.owner === ENEMY && dist(wx, wy, u.x, u.y) <= u.radius + 10) ||
+                state.buildings.find(b => b.owner === ENEMY && dist(wx, wy, b.x, b.y) <= b.radius + 10);
+            const clickedRes = state.resources.find(r => r.amount > 0 && dist(wx, wy, r.x, r.y) <= r.radius + 12);
+
+            Sound.order();
+            selUnits.forEach((u, idx) => {
+                if (clickedEnemy) {
+                    u.state = 'attack_move';
+                    u.targetId = clickedEnemy.id;
+                    u.targetX = clickedEnemy.x;
+                    u.targetY = clickedEnemy.y;
+                } else if (clickedRes && u.type === 'worker') {
+                    u.state = 'gather';
+                    u.targetResourceId = clickedRes.id;
+                } else {
+                    const spread = selUnits.length > 1 ? 26 : 0;
+                    const ang = (idx / Math.max(1, selUnits.length)) * Math.PI * 2;
+                    u.state = 'move';
+                    u.targetId = null;
+                    u.targetX = clamp(wx + Math.cos(ang) * spread, 40, MAP_W - 40);
+                    u.targetY = clamp(wy + Math.sin(ang) * spread, 40, MAP_H - 40);
+                }
+            });
+            spawnFlash(wx, wy, 18, clickedEnemy ? 'rgba(244,63,94,0.6)' : 'rgba(74,222,128,0.55)', 0.16);
+        }
+    });
+
+    canvas.addEventListener('mousemove', e => {
+        const { sx, sy } = getWorldPos(e);
+        state.mouseX = sx;
+        state.mouseY = sy;
+    });
+
+    window.addEventListener('mouseup', e => {
+        if (e.button !== 0 || !state.isDragging) return;
+        state.isDragging = false;
+        const x1 = Math.min(state.dragStartX, state.mouseX) + state.camX;
+        const y1 = Math.min(state.dragStartY, state.mouseY) + state.camY;
+        const x2 = Math.max(state.dragStartX, state.mouseX) + state.camX;
+        const y2 = Math.max(state.dragStartY, state.mouseY) + state.camY;
+        const isBox = Math.hypot(x2 - x1, y2 - y1) > 10;
+
+        if (!e.shiftKey) state.selectedIds.clear();
+
+        if (isBox) {
+            for (const u of state.units) {
+                if (u.owner === PLAYER && u.type !== 'civilian' && u.x >= x1 && u.x <= x2 && u.y >= y1 && u.y <= y2) {
+                    state.selectedIds.add(u.id);
+                }
+            }
+        } else {
+            const wx = (x1 + x2) / 2;
+            const wy = (y1 + y2) / 2;
+            const hitUnit = state.units.find(u => dist(wx, wy, u.x, u.y) <= u.radius + 10);
+            const hitBldg = !hitUnit && state.buildings.find(b => dist(wx, wy, b.x, b.y) <= b.radius + 10);
+            const target = hitUnit || hitBldg;
+            if (target) {
+                const now = performance.now();
+                if (hitUnit && hitUnit.owner === PLAYER && state.lastClickedId === hitUnit.id && now - state.lastClickTime < 350) {
+                    for (const u of state.units) {
+                        if (u.owner === PLAYER && u.type === hitUnit.type) state.selectedIds.add(u.id);
+                    }
+                } else {
+                    state.selectedIds.add(target.id);
+                }
+                state.lastClickedId = target.id;
+                state.lastClickTime = now;
+                Sound.click();
+            }
+        }
+        updateCommandCard();
+    });
+
+    // --- ZEICHEN-HILFSFUNKTIONEN (Ressourcen, Gebäude, Einheiten) ---
+    function drawHealthBar(x, y, w, hp, maxHp, show) {
+        if (!show) return;
+        const pct = clamp(hp / maxHp, 0, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillRect(x - w / 2, y, w, 4);
+        ctx.fillStyle = pct > 0.5 ? '#22c55e' : (pct > 0.25 ? '#eab308' : '#ef4444');
+        ctx.fillRect(x - w / 2, y, w * pct, 4);
+    }
+
     function drawMineralCluster(x, y) {
         ctx.save();
         ctx.translate(x, y);
-        const shards = [[-10, 4, -0.4, 0.85], [10, 6, 0.45, 0.8], [0, -2, 0.05, 1.1]];
-        for (const [ox, oy, rot, sc] of shards) {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath(); ctx.ellipse(2, 6, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+        const shards = [[-10, 4, -0.4, 16], [0, -2, 0.1, 20], [11, 4, 0.5, 15], [-4, 6, -0.2, 12], [6, 6, 0.3, 12]];
+        for (const [sx, sy, rot, h] of shards) {
             ctx.save();
-            ctx.translate(ox, oy); ctx.rotate(rot); ctx.scale(sc, sc);
-            ctx.fillStyle = '#0284c7';
-            ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(10, -4); ctx.lineTo(7, 13); ctx.lineTo(-8, 13); ctx.lineTo(-11, -3); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#38bdf8';
-            ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(5, -4); ctx.lineTo(-6, 5); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#e0f2fe';
-            ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(3, -7); ctx.lineTo(-2, -3); ctx.closePath(); ctx.fill();
+            ctx.translate(sx, sy);
+            ctx.rotate(rot);
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath();
+            ctx.moveTo(0, -h);
+            ctx.lineTo(6, 0);
+            ctx.lineTo(-6, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.moveTo(0, -h);
+            ctx.lineTo(2, 0);
+            ctx.lineTo(-3, 0);
+            ctx.closePath();
+            ctx.fill();
             ctx.restore();
         }
         ctx.restore();
@@ -1726,117 +1908,180 @@
     function drawGasGeyser(x, y) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.fillStyle = '#292524';
-        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f2937';
+        ctx.beginPath(); ctx.ellipse(0, 0, 24, 16, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#064e3b';
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#34d399';
-        ctx.beginPath(); ctx.arc(0, 0, 8 + Math.sin(state.time * 5) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -2, 16, 10, 0, 0, Math.PI * 2); ctx.fill();
+        const pulse = 0.7 + Math.sin(state.time * 4) * 0.25;
+        ctx.fillStyle = `rgba(52, 211, 153, ${pulse})`;
+        ctx.beginPath(); ctx.ellipse(0, -3, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawCommandCenter(x, y, r) {
         ctx.save();
         ctx.translate(x, y);
-        // Basisplatte
-        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-        ctx.fillRect(-r, -r * 0.85, r * 2, r * 1.7);
-        ctx.strokeRect(-r, -r * 0.85, r * 2, r * 1.7);
-        // Obere Etage (Metall-Glanz)
-        const g = ctx.createLinearGradient(-r, -r, r, r);
-        g.addColorStop(0, '#64748b'); g.addColorStop(0.5, '#334155'); g.addColorStop(1, '#1e293b');
-        ctx.fillStyle = g;
-        ctx.fillRect(-r * 0.78, -r * 0.68, r * 1.56, r * 1.36);
-        // Landeplattform "H"
-        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
-        ctx.strokeRect(-18, -14, 36, 28);
-        ctx.fillStyle = '#0ea5e9';
-        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
-        // Blinkendes Positionslicht
-        const blink = Math.sin(state.time * 6) > 0;
-        ctx.fillStyle = blink ? '#38bdf8' : '#0369a1';
-        ctx.beginPath(); ctx.arc(-r + 9, -r * 0.65, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = !blink ? '#f43f5e' : '#7f1d1d';
-        ctx.beginPath(); ctx.arc(r - 9, -r * 0.65, 3.5, 0, Math.PI * 2); ctx.fill();
+        // Schlagschatten
+        ctx.fillStyle = 'rgba(0,0,0,0.52)';
+        ctx.beginPath(); ctx.roundRect(-r * 0.85 + 8, -r * 0.85 + 10, r * 1.7, r * 1.7, 10); ctx.fill();
+        // Basis-Plattform mit Metallic-Verlauf
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, '#475569');
+        grad.addColorStop(0.5, '#334155');
+        grad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(-r * 0.86, -r * 0.86, r * 1.72, r * 1.72, 10); ctx.fill(); ctx.stroke();
+        // Terraner-Blaues Dach
+        ctx.fillStyle = '#0369a1';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-r * 0.58, -r * 0.58, r * 1.16, r * 1.16, 6); ctx.fill(); ctx.stroke();
+        // Landeplattform / Reaktor-Kern
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2); ctx.fill();
+        const pulse = 0.75 + Math.sin(state.time * 4) * 0.25;
+        ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        // 4 Eck-Warnlichter
+        ctx.fillStyle = '#fbbf24';
+        const c = r * 0.72;
+        ctx.fillRect(-c, -c, 5, 5); ctx.fillRect(c - 5, -c, 5, 5);
+        ctx.fillRect(-c, c - 5, 5, 5); ctx.fillRect(c - 5, c - 5, 5, 5);
         ctx.restore();
     }
 
     function drawBarracks(x, y, r, isRebel = false) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.fillStyle = isRebel ? '#3b2420' : '#27313d';
-        ctx.strokeStyle = isRebel ? '#ea580c' : '#475569';
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.beginPath(); ctx.roundRect(-r + 7, -r * 0.7 + 8, r * 2, r * 1.4, 6); ctx.fill();
+        const grad = ctx.createLinearGradient(-r, -r * 0.7, r, r * 0.7);
+        grad.addColorStop(0, isRebel ? '#7c2d12' : '#475569');
+        grad.addColorStop(1, isRebel ? '#431407' : '#1e293b');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = isRebel ? '#fb923c' : '#94a3b8';
         ctx.lineWidth = 2;
-        ctx.fillRect(-r, -r * 0.8, r * 2, r * 1.6);
-        ctx.strokeRect(-r, -r * 0.8, r * 2, r * 1.6);
-        // Hangardach mit Streifen
-        ctx.fillStyle = isRebel ? '#7c2d12' : '#475569';
-        ctx.fillRect(-r * 0.82, -r * 0.62, r * 1.64, r * 0.75);
-        ctx.fillStyle = isRebel ? '#f97316' : '#d97706';
-        ctx.fillRect(-r * 0.82, -r * 0.12, r * 1.64, 6);
-        // Ausfahrtstor
+        ctx.beginPath(); ctx.roundRect(-r, -r * 0.7, r * 2, r * 1.4, 6); ctx.fill(); ctx.stroke();
+        // Dach-Streifen
+        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
+        ctx.fillRect(-r * 0.78, -r * 0.5, r * 1.56, r * 0.42);
+        // Hangar-Tor
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-14, r * 0.15, 28, r * 0.62);
-        ctx.fillStyle = isRebel ? '#fb923c' : '#38bdf8';
-        ctx.fillRect(-10, r * 0.18, 20, 3);
+        ctx.fillRect(-r * 0.38, r * 0.08, r * 0.76, r * 0.62);
+        ctx.strokeStyle = isRebel ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-r * 0.38, r * 0.08, r * 0.76, r * 0.62);
         ctx.restore();
     }
 
     function drawDepot(x, y, r) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
-        ctx.fillRect(-r, -r * 0.8, r * 2, r * 1.6);
-        ctx.strokeRect(-r, -r * 0.8, r * 2, r * 1.6);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.roundRect(-r + 5, -r + 6, r * 2, r * 2, 5); ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, 5); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#0284c7';
-        ctx.fillRect(-r * 0.65, -r * 0.5, r * 1.3, r * 0.45);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(-r * 0.65, r * 0.15, r * 1.3, r * 0.3);
+        ctx.fillRect(-r * 0.62, -r * 0.62, r * 1.24, r * 1.24);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.62, 0); ctx.lineTo(r * 0.62, 0);
+        ctx.moveTo(0, -r * 0.62); ctx.lineTo(0, r * 0.62);
+        ctx.stroke();
         ctx.restore();
     }
 
     function drawHive(x, y, r) {
         ctx.save();
         ctx.translate(x, y);
-        const pulse = Math.sin(state.time * 3.5) * 4;
-        // Organische Tentakel-Wurzeln
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath(); ctx.arc(8, 10, r, 0, Math.PI * 2); ctx.fill();
+        // Organischer Bio-Schleim-Rand
+        ctx.fillStyle = '#3b0764';
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#4c0519';
-        for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2 + state.time * 0.15;
-            ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, 18, 10, a, 0, Math.PI * 2); ctx.fill();
-        }
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#881337';
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2); ctx.fill();
+        const pulse = r * (0.36 + Math.sin(state.time * 3) * 0.06);
+        ctx.fillStyle = '#c026d3';
+        ctx.shadowColor = '#d946ef';
+        ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(0, 0, pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#a3e635';
+        ctx.beginPath(); ctx.arc(0, 0, pulse * 0.35, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawCivilian(u) {
         ctx.save();
         ctx.translate(u.x, u.y);
+        const bob = Math.sin(u.animPhase) * 1.4;
+        // Weicher Boden-Schatten
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(2, 4, u.radius * 0.95, u.radius * 0.65, 0, 0, Math.PI * 2); ctx.fill();
         ctx.rotate(u.angle);
-        ctx.fillStyle = u.coatColor || '#facc15';
-        ctx.beginPath(); ctx.ellipse(0, 0, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+        // Schultern / Jacke mit klarem Rand
+        const coatColors = ['#f59e0b', '#06b6d4', '#a855f7', '#ec4899', '#10b981'];
+        ctx.fillStyle = coatColors[u.id % coatColors.length];
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(0, bob * 0.3, u.radius * 0.72, u.radius * 1.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Arme
         ctx.fillStyle = '#fde68a';
-        ctx.beginPath(); ctx.arc(2, 0, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(3, -u.radius * 0.85, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(3, u.radius * 0.85, 2.2, 0, Math.PI * 2); ctx.fill();
+        // Kopf & Haare
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.arc(1, 0, u.radius * 0.56, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(-1, 0, u.radius * 0.42, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
         ctx.restore();
     }
 
     function drawWorker(u) {
         ctx.save();
         ctx.translate(u.x, u.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(3, 4, u.radius * 1.1, u.radius * 0.88, 0, 0, Math.PI * 2); ctx.fill();
         ctx.rotate(u.angle);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(-9, -9, 18, 18);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(-6, -7, 11, 14);
-        // Greifarme
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(7, -8, 6, 3);
-        ctx.fillRect(7, 5, 6, 3);
-        // Visier
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(2, -4, 4, 8);
+        // Hydraulische Greifarme
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(4, -7); ctx.lineTo(13, -5);
+        ctx.moveTo(4, 7); ctx.lineTo(13, 5);
+        ctx.stroke();
+        // Gelber Arbeits-Mech mit Metallic-Verlauf
+        const grad = ctx.createLinearGradient(-u.radius, -u.radius, u.radius, u.radius);
+        grad.addColorStop(0, '#fef08a');
+        grad.addColorStop(0.5, '#eab308');
+        grad.addColorStop(1, '#a16207');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-u.radius * 0.88, -u.radius * 0.88, u.radius * 1.76, u.radius * 1.76, 4); ctx.fill(); ctx.stroke();
+        // Cockpit-Visier
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(-3, -5, 9, 10);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(1, -3, 4, 6);
+        // Getragene Ressource
         if (u.carry > 0) {
             ctx.fillStyle = u.carryType === 'mineral' ? '#38bdf8' : '#34d399';
-            ctx.beginPath(); ctx.arc(11, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowColor = ctx.fillStyle;
+            ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(u.radius + 3, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
         }
         ctx.restore();
     }
@@ -1845,19 +2090,31 @@
         const isRebel = u.faction === 'rebel';
         ctx.save();
         ctx.translate(u.x, u.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath(); ctx.ellipse(2, 4, u.radius * 1.08, u.radius * 0.85, 0, 0, Math.PI * 2); ctx.fill();
         ctx.rotate(u.angle);
-        // Schulterplatten
-        ctx.fillStyle = isRebel ? '#7c2d12' : '#1e3a8a';
-        ctx.beginPath(); ctx.ellipse(0, -7, 6, 4, 0.2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, 7, 6, 4, -0.2, 0, Math.PI * 2); ctx.fill();
-        // Gewehr
+        // Rückenmodul
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(2, 2, 13, 3.5);
+        ctx.fillRect(-u.radius * 0.98, -5.5, 6.5, 11);
+        // Schulterpanzer
+        ctx.fillStyle = isRebel ? '#c2410c' : '#0369a1';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(-1, -7.8, 5.8, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-1, 7.8, 5.8, 4.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Gauss-Gewehr
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(2, 2.2, 14, 4);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(10, 3, 5.5, 2.2);
         // Helm & leuchtendes Visier
-        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
-        ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isRebel ? '#fdba74' : '#7dd3fc';
-        ctx.fillRect(2, -3.5, 4, 7);
+        const hg = ctx.createRadialGradient(-2, -2, 1, 0, 0, u.radius * 0.7);
+        hg.addColorStop(0, isRebel ? '#fdba74' : '#7dd3fc');
+        hg.addColorStop(1, isRebel ? '#c2410c' : '#0369a1');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.arc(0, 0, u.radius * 0.68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isRebel ? '#fef08a' : '#e0f2fe';
+        ctx.beginPath(); ctx.arc(3.2, 0, u.radius * 0.34, -Math.PI * 0.45, Math.PI * 0.45); ctx.fill();
         ctx.restore();
     }
 
@@ -1868,472 +2125,155 @@
         // Wanne & Ketten
         ctx.save();
         ctx.rotate(u.angle);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(-u.radius + 4, -u.radius * 0.85 + 5, u.radius * 2, u.radius * 1.7);
+        // Ketten mit Profil
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-18, -14, 36, 7);
-        ctx.fillRect(-18, 7, 36, 7);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(-15, -10, 30, 20);
-        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
-        ctx.fillRect(-12, -8, 22, 16);
+        ctx.fillRect(-u.radius, -u.radius * 0.92, u.radius * 2, 6.5);
+        ctx.fillRect(-u.radius, u.radius * 0.92 - 6.5, u.radius * 2, 6.5);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        for (let k = -u.radius + 3; k < u.radius - 2; k += 5) {
+            ctx.beginPath();
+            ctx.moveTo(k, -u.radius * 0.92); ctx.lineTo(k, -u.radius * 0.92 + 6.5);
+            ctx.moveTo(k, u.radius * 0.92 - 6.5); ctx.lineTo(k, u.radius * 0.92);
+            ctx.stroke();
+        }
+        // Wannen-Panzerung
+        const tg = ctx.createLinearGradient(-u.radius, -u.radius, u.radius, u.radius);
+        tg.addColorStop(0, isRebel ? '#ea580c' : '#0284c7');
+        tg.addColorStop(1, isRebel ? '#7c2d12' : '#0c4a6e');
+        ctx.fillStyle = tg;
+        ctx.strokeStyle = isRebel ? '#fdba74' : '#7dd3fc';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-u.radius * 0.84, -u.radius * 0.64, u.radius * 1.68, u.radius * 1.28, 3); ctx.fill(); ctx.stroke();
         ctx.restore();
-        // Drehbarer Turm mit Rückstoß
+
+        // Drehbarer Geschützturm
         ctx.rotate(u.turretAngle);
-        ctx.fillStyle = isRebel ? '#9a3412' : '#64748b';
-        ctx.fillRect(-8, -7, 16, 14);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(4 - u.recoil, -2.5, 22, 5);
-        ctx.fillStyle = isRebel ? '#fb923c' : '#38bdf8';
-        ctx.beginPath(); ctx.arc(-2, 0, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0 - (u.recoil || 0), -3.8, u.radius * 1.48, 7.6);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(u.radius * 1.15 - (u.recoil || 0), -4.8, 6.5, 9.6);
+        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-10.5, -9.5, 20, 19, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isRebel ? '#fef08a' : '#e0f2fe';
+        ctx.beginPath(); ctx.arc(-2, 0, 4, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawVrafhagokLing(u) {
         ctx.save();
         ctx.translate(u.x, u.y);
+        const legSwing = Math.sin(u.animPhase * 1.4) * 4;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(2, 3, u.radius * 1.12, u.radius * 0.78, 0, 0, Math.PI * 2); ctx.fill();
         ctx.rotate(u.angle);
-        const leg = Math.sin(u.animPhase) * 3;
-        ctx.strokeStyle = '#9f1239'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(-2, -4); ctx.lineTo(-4 + leg, -11); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(-4 - leg, 11); ctx.stroke();
-        ctx.fillStyle = '#be123c';
-        ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fda4af';
-        ctx.beginPath(); ctx.moveTo(8, -2); ctx.lineTo(13, -5); ctx.lineTo(10, 0); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(8, 2); ctx.lineTo(13, 5); ctx.lineTo(10, 0); ctx.fill();
+        // 4 animierte Chitin-Beine
+        ctx.strokeStyle = '#4c0519';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(2, -5); ctx.lineTo(10 + legSwing, -10);
+        ctx.moveTo(2, 5); ctx.lineTo(10 - legSwing, 10);
+        ctx.moveTo(-4, -5); ctx.lineTo(-10 - legSwing, -9);
+        ctx.moveTo(-4, 5); ctx.lineTo(-10 + legSwing, 9);
+        ctx.stroke();
+        // Körper & Chitin-Platten
+        ctx.fillStyle = '#881337';
+        ctx.strokeStyle = '#4c0519';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(0, 0, u.radius * 1.18, u.radius * 0.74, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath(); ctx.ellipse(-2, 0, u.radius * 0.72, u.radius * 0.48, 0, 0, Math.PI * 2); ctx.fill();
+        // Leuchtende Augen
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(u.radius * 0.74, -2.6, 1.9, 0, Math.PI * 2); ctx.arc(u.radius * 0.74, 2.6, 1.9, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
     function drawHydralisk(u) {
         ctx.save();
         ctx.translate(u.x, u.y);
+        const sway = Math.sin(u.animPhase) * 2.5;
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath(); ctx.ellipse(2, 4, u.radius * 1.18, u.radius * 0.88, 0, 0, Math.PI * 2); ctx.fill();
         ctx.rotate(u.angle);
-        ctx.fillStyle = '#581c87';
-        ctx.beginPath(); ctx.ellipse(-2, 0, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // Schwanzsegment
+        ctx.strokeStyle = '#4c1d95';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-u.radius * 1.22, sway); ctx.stroke();
+        // Sichelarme
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(4, -7); ctx.lineTo(13.5, -10.5);
+        ctx.moveTo(4, 7); ctx.lineTo(13.5, 10.5);
+        ctx.stroke();
+        // Oberkörper & Rückenpanzer
+        ctx.fillStyle = '#6b21a8';
+        ctx.strokeStyle = '#3b0764';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(1, 0, u.radius * 0.98, u.radius * 0.84, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#9333ea';
-        ctx.beginPath(); ctx.arc(4, 0, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-1, 0, u.radius * 0.68, u.radius * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+        // Giftgrünes Maul / Kern
         ctx.fillStyle = '#a3e635';
-        ctx.fillRect(8, -3, 6, 2.5);
-        ctx.fillRect(8, 0.5, 6, 2.5);
+        ctx.beginPath(); ctx.arc(u.radius * 0.64, 0, 3.4, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
-    function drawHealthBar(x, y, w, hp, maxHp, show) {
-        if (!show) return;
-        const pct = clamp(hp / maxHp, 0, 1);
-        ctx.fillStyle = '#09090b';
-        ctx.fillRect(x - w / 2, y, w, 4);
-        ctx.fillStyle = pct > 0.5 ? '#4ade80' : (pct > 0.25 ? '#fbbf24' : '#f43f5e');
-        ctx.fillRect(x - w / 2, y, w * pct, 4);
-    }
-
-    function renderMinimap() {
-        const mw = miniCanvas.width, mh = miniCanvas.height;
-        const sx = mw / MAP_W, sy = mh / MAP_H;
-        miniCtx.fillStyle = '#1b120c';
-        miniCtx.fillRect(0, 0, mw, mh);
-
-        for (const r of state.resources) {
-            if (r.amount <= 0) continue;
-            miniCtx.fillStyle = r.type === 'mineral' ? '#38bdf8' : '#34d399';
-            miniCtx.fillRect(r.x * sx - 1.5, r.y * sy - 1.5, 3, 3);
-        }
-        for (const b of state.buildings) {
-            miniCtx.fillStyle = b.owner === PLAYER ? '#38bdf8' : '#f43f5e';
-            miniCtx.fillRect(b.x * sx - 3, b.y * sy - 3, 6, 6);
-        }
-        for (const u of state.units) {
-            miniCtx.fillStyle = u.owner === PLAYER ? '#7dd3fc' : '#fb7185';
-            miniCtx.fillRect(u.x * sx - 1.5, u.y * sy - 1.5, 3, 3);
-        }
-        miniCtx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-        miniCtx.lineWidth = 1;
-        miniCtx.strokeRect(state.camX * sx, state.camY * sy, state.viewW * sx, state.viewH * sy);
-    }
-
-    // --- HUD ---
+    // --- HUD & COMMAND CARD ---
     function updateHud() {
-        const sup = getSupply();
         elMin.textContent = Math.floor(state.minerals);
         elGas.textContent = Math.floor(state.gas);
+        const sup = getSupply();
         elSupply.textContent = `${sup.used}/${sup.max}`;
-        elSupply.className = sup.used >= sup.max ? 'font-sci font-bold text-rose-400' : 'font-sci font-bold text-white';
         elWaveNum.textContent = state.wave;
         elWaveTimer.textContent = formatTime(state.waveTimer);
-
-        const civHud = document.getElementById('civHud');
-        const timerLabel = document.getElementById('timerLabel');
         if (state.missionMode === 'defend_city') {
-            if (civHud) civHud.classList.remove('hidden');
-            const civCountEl = document.getElementById('civCount');
-            if (civCountEl) civCountEl.textContent = state.units.filter(u => u.type === 'civilian').length;
-            if (timerLabel) timerLabel.textContent = 'HALTEN:';
             elGameTimer.textContent = formatTime(state.defenseTimer);
-            elGameTimer.className = 'font-sci text-amber-300';
+            const civHud = document.getElementById('civHud');
+            const civCount = document.getElementById('civCount');
+            if (civHud) civHud.classList.remove('hidden');
+            if (civCount) civCount.textContent = state.units.filter(u => u.type === 'civilian').length;
         } else {
-            if (civHud) civHud.classList.add('hidden');
-            if (timerLabel) timerLabel.textContent = 'ZEIT:';
             elGameTimer.textContent = formatTime(state.time);
-            elGameTimer.className = 'font-sci text-sky-200';
+            const civHud = document.getElementById('civHud');
+            if (civHud) civHud.classList.add('hidden');
         }
     }
 
     function updateCommandCard() {
-        document.getElementById('btnBarracks').classList.toggle('active-mode', state.buildMode === 'barracks');
-        document.getElementById('btnDepot').classList.toggle('active-mode', state.buildMode === 'depot');
-        document.getElementById('btnAttackMove').classList.toggle('active-mode', state.buildMode === 'attack');
-    }
-
-    // --- AKTIONEN ---
-    function trainUnit(type) {
-        Sound.init();
-        const s = STATS[type], sup = getSupply();
-        if (state.minerals < s.costMin || state.gas < s.costGas) {
-            Sound.error(); showToast('Nicht genug Ressourcen!', 'text-rose-400'); return;
-        }
-        if (sup.used + s.supply > sup.max) {
-            Sound.error(); showToast('Zu wenig Versorgung! Baue ein Depot.', 'text-amber-400'); return;
-        }
-        const spawnerType = type === 'worker' ? 'command_center' : 'barracks';
-        const spawner = state.buildings.find(b => b.owner === PLAYER && b.type === spawnerType);
-        if (!spawner) {
-            Sound.error();
-            showToast(type === 'worker' ? 'Keine Kommandozentrale!' : 'Du brauchst eine Kaserne!', 'text-rose-400');
+        const selEntities = [...state.selectedIds].map(findEntityById).filter(Boolean);
+        if (selEntities.length === 0) {
+            elSelTitle.textContent = 'Keine Auswahl';
+            elSelSub.textContent = 'Wähle Einheiten oder Gebäude aus.';
+            elSelCount.classList.add('hidden');
+            elSelHpWrap.classList.add('hidden');
+            elSelStats.innerHTML = '<span class="text-slate-400">Tipp: Wähle WBDs für Ressourcen & Kasernen für Marines/Panzer.</span>';
             return;
         }
-        state.minerals -= s.costMin;
-        state.gas -= s.costGas;
-        const u = spawnUnit(type, PLAYER, spawner.x + (Math.random() - 0.5) * 40, spawner.y + spawner.radius + 24);
-        if (type === 'worker') {
-            const nearRes = state.resources.filter(r => r.amount > 0).sort((a, b) => dist(spawner.x, spawner.y, a.x, a.y) - dist(spawner.x, spawner.y, b.x, b.y))[0];
-            if (nearRes) { u.state = 'gather'; u.targetResourceId = nearRes.id; }
-        }
-        Sound.build();
-        showToast(`${s.name} bereit!`, 'text-emerald-300');
-    }
-
-    document.getElementById('btnWorker').addEventListener('click', () => trainUnit('worker'));
-    document.getElementById('btnMarine').addEventListener('click', () => trainUnit('marine'));
-    document.getElementById('btnTank').addEventListener('click', () => trainUnit('tank'));
-    document.getElementById('btnBarracks').addEventListener('click', () => {
-        Sound.click(); state.buildMode = state.buildMode === 'barracks' ? null : 'barracks'; updateCommandCard();
-        if (state.buildMode) showToast('Klicke auf die Karte, um die Kaserne zu bauen (150M).');
-    });
-    document.getElementById('btnDepot').addEventListener('click', () => {
-        Sound.click(); state.buildMode = state.buildMode === 'depot' ? null : 'depot'; updateCommandCard();
-        if (state.buildMode) showToast('Klicke auf die Karte, um das Depot zu bauen (100M).');
-    });
-    document.getElementById('btnAttackMove').addEventListener('click', () => {
-        Sound.click(); state.buildMode = state.buildMode === 'attack' ? null : 'attack'; updateCommandCard();
-        if (state.buildMode) showToast('Wähle Zielpunkt für Angriffsbefehl.');
-    });
-    document.getElementById('muteBtn').addEventListener('click', e => {
-        Sound.muted = !Sound.muted;
-        e.target.textContent = Sound.muted ? '🔇 STUMM' : '🔊 TON';
-    });
-
-    // --- LEVEL-VERLAUF (3 Welten x 13 Level) ---
-    const WORLDS = [
-        {
-            name: 'Welt 1: Mond',
-            horizon: 'radial-gradient(circle at 50% 18%, #4b5563 0%, #1f2937 42%, #090d16 72%)',
-            glow: 'rgba(56, 189, 248, 0.25)',
-            levels: [
-                'Die Brutstätte', 'Die Rebellion', 'Stille Ebene', 'Außenposten Alpha', 'Schattengraben',
-                'Meteoritenfeld', 'Nordpol-Bunker', 'Erz-Canyon', 'Funksender 4', 'Tiefe Senke',
-                'Vrafhagok-Nest', 'Sturm auf Luna', 'Mond-Zitadelle'
-            ]
-        },
-        {
-            name: 'Welt 2: Mars',
-            horizon: 'radial-gradient(circle at 50% 18%, #b45309 0%, #7c2d12 42%, #1c0a06 72%)',
-            glow: 'rgba(251, 146, 60, 0.3)',
-            levels: [
-                'Rote Dünen', 'Olympus-Pass', 'Rost-Kessel', 'Staubfront', 'Minensektor 7',
-                'Vespene-Schlucht', 'Ares-Station', 'Säureregen', 'Lavagraben', 'Brut-Korridor',
-                'Eisenwall', 'Roter Sturm', 'Mars-Overlord'
-            ]
-        },
-        {
-            name: 'Welt 3: Raumstation Interplendaris',
-            horizon: 'radial-gradient(circle at 50% 18%, #0284c7 0%, #1e3a8a 42%, #030712 72%)',
-            glow: 'rgba(14, 165, 233, 0.35)',
-            levels: [
-                'Andockbucht 1', 'Hangar-Deck', 'Reaktorkern', 'Schleuse Delta', 'Kühlungsring',
-                'Kommandobrücke', 'Waffenkammer', 'Null-G-Sektor', 'Wartungsschacht', 'Bio-Labor',
-                'Hauptgenerator', 'Fluchtkapseln', 'Das Finale'
-            ]
-        }
-    ];
-
-    const NODE_POSITIONS = [
-        [11, 37], [22.5, 23], [37.5, 24], [52, 25], [66, 26], [79.5, 26],
-        [91.5, 49], [82, 73], [69, 73], [56, 73], [42.5, 73], [29, 73], [15.5, 73]
-    ];
-
-    let selectedWorld = 0;
-    let selectedLevel = 1;
-
-    function getLevelConfig(worldIdx, lvlNum) {
-        const diff = worldIdx * 13 + lvlNum;
-        return {
-            title: WORLDS[worldIdx].levels[lvlNum - 1],
-            minerals: Math.max(150, 180 + worldIdx * 30 + (lvlNum % 3) * 20),
-            gas: Math.max(50, 60 + worldIdx * 20),
-            hiveHp: 1100 + diff * 120,
-            waveTimer: Math.max(28, 56 - Math.floor(diff * 0.7)),
-            startEnemies: 3 + Math.floor(diff * 0.45)
-        };
-    }
-
-    function renderLevelMap() {
-        const w = WORLDS[selectedWorld];
-        const horizon = document.getElementById('planetHorizon');
-        horizon.style.background = w.horizon;
-        horizon.style.boxShadow = `0 -8px 60px ${w.glow}, inset 0 18px 50px rgba(255,255,255,0.12)`;
-
-        document.querySelectorAll('.world-tab').forEach(btn => {
-            btn.classList.toggle('active', Number(btn.dataset.world) === selectedWorld);
-        });
-
-        const container = document.getElementById('levelNodes');
-        container.innerHTML = '';
-
-        NODE_POSITIONS.forEach(([px, py], idx) => {
-            const lvlNum = idx + 1;
-            const title = w.levels[idx];
-            const isActive = lvlNum === selectedLevel;
-
-            const btn = document.createElement('button');
-            btn.className = `lvl-box absolute font-sci text-sm sm:text-base font-bold text-white w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center cursor-pointer ${isActive ? 'active' : ''}`;
-            btn.style.left = `${px}%`;
-            btn.style.top = `${py}%`;
-            btn.style.transform = 'translate(-50%, -50%)';
-            btn.textContent = lvlNum;
-            btn.title = `Level ${lvlNum}: ${title}`;
-
-            btn.addEventListener('click', () => {
-                Sound.click();
-                selectedLevel = lvlNum;
-                renderLevelMap();
-            });
-            btn.addEventListener('dblclick', () => {
-                selectedLevel = lvlNum;
-                startSelectedLevel();
-            });
-            container.appendChild(btn);
-
-            if (isActive) {
-                const label = document.createElement('div');
-                label.className = 'absolute px-2.5 py-0.5 rounded bg-[#050d1c]/95 border border-sky-400 text-sky-200 font-sci text-[10px] sm:text-xs font-bold whitespace-nowrap shadow-[0_0_12px_rgba(56,189,248,0.5)] pointer-events-none';
-                label.style.left = `${px}%`;
-                label.style.top = `calc(${py}% + 38px)`;
-                label.style.transform = 'translateX(-50%)';
-                label.textContent = title;
-                container.appendChild(label);
-            }
-        });
-
-        const cfg = getLevelConfig(selectedWorld, selectedLevel);
-        const infoTitle = document.getElementById('lvlInfoTitle');
-        const infoMeta = document.getElementById('lvlInfoMeta');
-        if (infoTitle) infoTitle.textContent = `Welt ${selectedWorld + 1} • Level ${selectedLevel}: ${cfg.title}`;
-        if (infoMeta) infoMeta.textContent = `Start: ${cfg.minerals}M / ${cfg.gas}G • Brutstätte: ${cfg.hiveHp} HP`;
-    }
-
-    document.querySelectorAll('.world-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-            Sound.click();
-            selectedWorld = Number(btn.dataset.world);
-            selectedLevel = 1;
-            renderLevelMap();
-        });
-    });
-
-    document.getElementById('lvlBackBtn').addEventListener('click', () => {
-        Sound.click();
-        document.getElementById('levelOverlay').classList.add('hidden');
-        document.getElementById('startOverlay').classList.remove('hidden');
-    });
-
-    document.getElementById('lvlNextBtn').addEventListener('click', () => startSelectedLevel());
-
-    function openLevelMap() {
-        Sound.init();
-        Sound.click();
-        document.getElementById('startOverlay').classList.add('hidden');
-        document.getElementById('endOverlay').classList.add('hidden');
-        document.getElementById('levelOverlay').classList.remove('hidden');
-        renderLevelMap();
-    }
-
-    function startSelectedLevel() {
-        Sound.init();
-        Sound.click();
-        const cfg = getLevelConfig(selectedWorld, selectedLevel);
-        const isRebellion = selectedWorld === 0 && selectedLevel === 2;
-        const isSilentPlain = selectedWorld === 0 && selectedLevel === 3;
-        document.getElementById('levelOverlay').classList.add('hidden');
-        initWorld(false, isSilentPlain ? 'city' : (isRebellion ? 'jungle' : 'desert'));
-        if (!isSilentPlain) {
-            state.minerals = cfg.minerals;
-            state.gas = cfg.gas;
-            state.waveTimer = cfg.waveTimer;
-        }
-        const hive = state.buildings.find(b => b.owner === ENEMY && b.type === 'hive');
-        if (hive) {
-            hive.maxHp = cfg.hiveHp;
-            hive.hp = cfg.hiveHp;
-        }
-        updateHud();
-        showToast(isSilentPlain
-            ? 'Level 3: Stille Ebene — Beschütze die Passanten 5 Minuten lang!'
-            : (isRebellion
-                ? 'Level 2: Die Rebellion — Vernichte Rebellen-Kaserne & Vrafhagok-Brutstätte!'
-                : `Level ${selectedLevel}: ${cfg.title} gestartet!`), 'text-sky-300');
-    }
-
-    document.getElementById('startBtn').addEventListener('click', () => openLevelMap());
-    document.getElementById('restartBtn').addEventListener('click', () => openLevelMap());
-
-    function togglePause() {
-        if (!state.running || state.demoMode || state.gameOver) return;
-        state.paused = !state.paused;
-        document.getElementById('pauseOverlay').classList.toggle('hidden', !state.paused);
-        Sound.click();
-    }
-
-    document.getElementById('resumeBtn').addEventListener('click', () => togglePause());
-    document.getElementById('pauseRestartBtn').addEventListener('click', () => startSelectedLevel());
-    document.getElementById('pauseMenuBtn').addEventListener('click', () => {
-        state.paused = false;
-        document.getElementById('pauseOverlay').classList.add('hidden');
-        openLevelMap();
-    });
-
-    // --- EINGABEN ---
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-    canvas.addEventListener('mousemove', e => {
-        const rect = canvas.getBoundingClientRect();
-        state.mouseX = e.clientX - rect.left;
-        state.mouseY = e.clientY - rect.top;
-    });
-    canvas.addEventListener('mousedown', e => {
-        if (!state.running || state.demoMode) return;
-        Sound.init();
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        const wx = mx + state.camX, wy = my + state.camY;
-
-        if (e.button === 0) {
-            if (state.buildMode === 'barracks' || state.buildMode === 'depot') {
-                const cost = STATS[state.buildMode].costMin;
-                const r = STATS[state.buildMode].radius;
-                const blockedByTree = state.biome === 'jungle' && state.trees.some(t => dist(wx, wy, t.x, t.y) < r + (t.trunkR || t.r * 0.42) + 4);
-                if (blockedByTree) {
-                    Sound.error(); showToast('Hier steht ein Baum im Weg!', 'text-rose-400');
-                    return;
-                }
-                if (state.minerals >= cost) {
-                    state.minerals -= cost;
-                    spawnBuilding(state.buildMode, PLAYER, wx, wy);
-                    Sound.build();
-                    showToast(`${STATS[state.buildMode].name} errichtet!`, 'text-emerald-300');
-                } else { Sound.error(); showToast('Nicht genug Mineralien!', 'text-rose-400'); }
-                state.buildMode = null; updateCommandCard(); return;
-            }
-            state.isDragging = true; state.dragStartX = mx; state.dragStartY = my;
-        } else if (e.button === 2) {
-            if (state.buildMode) { state.buildMode = null; updateCommandCard(); return; }
-            issueOrder(wx, wy, false);
-        }
-    });
-
-    window.addEventListener('mouseup', e => {
-        if (!state.isDragging || e.button !== 0) return;
-        state.isDragging = false;
-        const rect = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        const dx = Math.abs(mx - state.dragStartX), dy = Math.abs(my - state.dragStartY);
-
-        if (dx < 6 && dy < 6) {
-            const wx = mx + state.camX, wy = my + state.camY;
-            const clicked = state.units.find(u => dist(u.x, u.y, wx, wy) <= u.radius + 7)
-                         || state.buildings.find(b => dist(b.x, b.y, wx, wy) <= b.radius + 7);
-            state.selectedIds.clear();
-            if (clicked) {
-                const now = performance.now();
-                if (clicked.owner === PLAYER && !clicked.isBuilding && state.lastClickedId === clicked.id && now - state.lastClickTime < 350) {
-                    for (const u of state.units) if (u.owner === PLAYER && u.type === clicked.type) state.selectedIds.add(u.id);
-                } else {
-                    state.selectedIds.add(clicked.id);
-                }
-                state.lastClickTime = now; state.lastClickedId = clicked.id;
-                Sound.click();
-            }
+        const first = selEntities[0];
+        const st = STATS[first.type] || { name: first.type };
+        elSelTitle.textContent = st.name || first.type;
+        elSelSub.textContent = first.owner === PLAYER ? 'Terraner-Einheit' : (first.faction === 'rebel' ? 'Rebell' : 'Vrafhagok');
+        if (selEntities.length > 1) {
+            elSelCount.textContent = selEntities.length;
+            elSelCount.classList.remove('hidden');
         } else {
-            const x1 = Math.min(state.dragStartX, mx) + state.camX;
-            const y1 = Math.min(state.dragStartY, my) + state.camY;
-            const x2 = Math.max(state.dragStartX, mx) + state.camX;
-            const y2 = Math.max(state.dragStartY, my) + state.camY;
-            state.selectedIds.clear();
-            for (const u of state.units) {
-                if (u.owner === PLAYER && u.x >= x1 && u.x <= x2 && u.y >= y1 && u.y <= y2) state.selectedIds.add(u.id);
-            }
-            if (state.selectedIds.size > 0) Sound.click();
+            elSelCount.classList.add('hidden');
         }
-        updateHud();
-    });
-
-    function issueOrder(wx, wy, isAttackMove) {
-        const selected = [...state.selectedIds].map(id => state.units.find(u => u.id === id && u.owner === PLAYER)).filter(Boolean);
-        if (selected.length === 0) return;
-
-        const res = state.resources.find(r => r.amount > 0 && dist(r.x, r.y, wx, wy) <= r.radius + 15);
-        if (res) {
-            for (const u of selected) {
-                if (u.type === 'worker') { u.state = 'gather'; u.targetResourceId = res.id; }
-                else { u.state = 'move'; u.targetX = wx; u.targetY = wy; }
-            }
-            Sound.order(); return;
-        }
-        const enemy = state.units.find(u => u.owner === ENEMY && dist(u.x, u.y, wx, wy) <= u.radius + 12)
-                   || state.buildings.find(b => b.owner === ENEMY && dist(b.x, b.y, wx, wy) <= b.radius + 12);
-        if (enemy) {
-            for (const u of selected) { u.state = 'attack'; u.targetId = enemy.id; }
-            Sound.order(); return;
-        }
-        selected.forEach((u, idx) => {
-            const angle = (idx / selected.length) * Math.PI * 2;
-            const spread = selected.length > 1 ? 18 : 0;
-            u.state = isAttackMove ? 'attack_move' : 'move';
-            u.targetId = null;
-            u.targetX = wx + Math.cos(angle) * spread;
-            u.targetY = wy + Math.sin(angle) * spread;
-        });
-        Sound.order();
-        spawnFlash(wx, wy, 20, isAttackMove ? 'rgba(244,63,94,0.6)' : 'rgba(74,222,128,0.5)', 0.16);
+        elSelHpWrap.classList.remove('hidden');
+        const pct = clamp((first.hp / first.maxHp) * 100, 0, 100);
+        elSelHpBar.style.width = `${pct}%`;
+        elSelHpText.textContent = `${Math.max(0, Math.ceil(first.hp))} / ${first.maxHp}`;
+        elSelStats.innerHTML = first.isBuilding
+            ? `<span>Typ: Gebäude</span>`
+            : `<span>Angriff: ${st.dmg || 0}</span><span>Reichweite: ${st.range || 0}</span>`;
     }
-
-    miniCanvas.addEventListener('mousedown', e => {
-        const rect = miniCanvas.getBoundingClientRect();
-        const fx = (e.clientX - rect.left) / rect.width;
-        const fy = (e.clientY - rect.top) / rect.height;
-        state.camX = clamp(fx * MAP_W - state.viewW / 2, 0, Math.max(0, MAP_W - state.viewW));
-        state.camY = clamp(fy * MAP_H - state.viewH / 2, 0, Math.max(0, MAP_H - state.viewH));
-    });
-
-    window.addEventListener('keydown', e => {
-        state.keys[e.key.toLowerCase()] = true;
-        if (e.key.toLowerCase() === 'escape') {
-            if (state.buildMode) {
-                state.buildMode = null;
-                updateCommandCard();
-            } else {
-                togglePause();
-            }
-        }
-    });
-    window.addEventListener('keyup', e => { state.keys[e.key.toLowerCase()] = false; });
 
     function resize() {
         state.viewW = canvasContainer.clientWidth;
@@ -2345,12 +2285,158 @@
     }
     window.addEventListener('resize', resize);
 
+    // --- LEVEL-VERLAUF & MENÜ-STEUERUNG ---
+    const LEVEL_DATA = [
+        { id: 1, name: 'Die Brutstätte', x: 11, y: 37, biome: 'desert', info: 'Start: 180M / 60G • Brutstätte: 1200 HP' },
+        { id: 2, name: 'Die Rebellion', x: 22.5, y: 23, biome: 'jungle', info: 'Dschungel-Biom • Rebellen & Vrafhagok' },
+        { id: 3, name: 'Stille Ebene', x: 37.5, y: 24, biome: 'city', info: '5-Minuten Stadt-Verteidigung • 4 Eingänge' },
+        { id: 4, name: 'Staubgraben', x: 52, y: 25, biome: 'desert', info: 'Wellen-Gefecht' },
+        { id: 5, name: 'Kraterrand', x: 66, y: 26, biome: 'desert', info: 'Wellen-Gefecht' },
+        { id: 6, name: 'Aussenposten 9', x: 79.5, y: 26, biome: 'desert', info: 'Wellen-Gefecht' },
+        { id: 7, name: 'Schattenpass', x: 91.5, y: 49, biome: 'jungle', info: 'Dschungel-Gefecht' },
+        { id: 8, name: 'Sektor Ost', x: 82, y: 73, biome: 'desert', info: 'Wellen-Gefecht' },
+        { id: 9, name: 'Vrafhagok-Nest', x: 69, y: 73, biome: 'desert', info: 'Wellen-Gefecht' },
+        { id: 10, name: 'Stahlfront', x: 56, y: 73, biome: 'city', info: 'Stadt-Verteidigung' },
+        { id: 11, name: 'Höllentor', x: 42.5, y: 73, biome: 'jungle', info: 'Dschungel-Gefecht' },
+        { id: 12, name: 'Zitadelle', x: 29, y: 73, biome: 'desert', info: 'Schwere Belagerung' },
+        { id: 13, name: 'Endkampf', x: 15.5, y: 73, biome: 'desert', info: 'Finale Schlacht' }
+    ];
+    let selectedWorld = 0;
+    let selectedLevel = 1;
+
+    function openLevelMap() {
+        Sound.init();
+        Sound.click();
+        state.paused = false;
+        document.getElementById('pauseOverlay').classList.add('hidden');
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('levelOverlay').classList.remove('hidden');
+        renderLevelMap();
+    }
+
+    function renderLevelMap() {
+        const container = document.getElementById('levelNodes');
+        if (!container) return;
+        container.innerHTML = '';
+        for (const lvl of LEVEL_DATA) {
+            const btn = document.createElement('button');
+            btn.className = `lvl-box absolute w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center font-sci text-sm sm:text-base font-bold text-white cursor-pointer ${lvl.id === selectedLevel ? 'active' : ''}`;
+            btn.style.left = `${lvl.x}%`;
+            btn.style.top = `${lvl.y}%`;
+            btn.style.transform = 'translate(-50%, -50%)';
+            btn.textContent = lvl.id;
+            btn.title = `${lvl.name}`;
+            btn.addEventListener('click', () => {
+                Sound.click();
+                selectedLevel = lvl.id;
+                renderLevelMap();
+            });
+            container.appendChild(btn);
+        }
+        const cur = LEVEL_DATA.find(l => l.id === selectedLevel) || LEVEL_DATA[0];
+        const infoTitle = document.getElementById('lvlInfoTitle');
+        const infoMeta = document.getElementById('lvlInfoMeta');
+        if (infoTitle) infoTitle.textContent = `Welt ${selectedWorld + 1} • Level ${cur.id}: ${cur.name}`;
+        if (infoMeta) infoMeta.textContent = cur.info;
+    }
+
+    function renderMinimap() {
+        const mw = miniCanvas.width;
+        const mh = miniCanvas.height;
+        if (!mw || !mh) return;
+        const sx = mw / MAP_W;
+        const sy = mh / MAP_H;
+
+        miniCtx.fillStyle = state.biome === 'jungle' ? '#0f1f12' : (state.biome === 'city' ? '#171c24' : '#1b120b');
+        miniCtx.fillRect(0, 0, mw, mh);
+
+        // Ressourcen
+        for (const r of state.resources) {
+            if (r.amount <= 0) continue;
+            miniCtx.fillStyle = r.type === 'mineral' ? '#38bdf8' : '#34d399';
+            miniCtx.fillRect(r.x * sx - 1.5, r.y * sy - 1.5, 3, 3);
+        }
+        // Gebäude
+        for (const b of state.buildings) {
+            miniCtx.fillStyle = b.owner === PLAYER ? '#0ea5e9' : (b.faction === 'rebel' ? '#f97316' : '#f43f5e');
+            miniCtx.fillRect(b.x * sx - 3, b.y * sy - 3, 6, 6);
+        }
+        // Einheiten
+        for (const u of state.units) {
+            miniCtx.fillStyle = u.type === 'civilian' ? '#facc15' : (u.owner === PLAYER ? '#7dd3fc' : (u.faction === 'rebel' ? '#fb923c' : '#fb7185'));
+            miniCtx.fillRect(u.x * sx - 1.5, u.y * sy - 1.5, 3, 3);
+        }
+        // Kamera-Rechteck
+        miniCtx.strokeStyle = '#ffffff';
+        miniCtx.lineWidth = 1.2;
+        miniCtx.strokeRect(state.camX * sx, state.camY * sy, state.viewW * sx, state.viewH * sy);
+    }
+
+    function moveCameraFromMinimap(e) {
+        const rect = miniCanvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) / rect.width;
+        const my = (e.clientY - rect.top) / rect.height;
+        state.camX = clamp(mx * MAP_W - state.viewW / 2, 0, Math.max(0, MAP_W - state.viewW));
+        state.camY = clamp(my * MAP_H - state.viewH / 2, 0, Math.max(0, MAP_H - state.viewH));
+    }
+
+    let miniDragging = false;
+    miniCanvas.addEventListener('mousedown', e => { miniDragging = true; moveCameraFromMinimap(e); });
+    window.addEventListener('mousemove', e => { if (miniDragging) moveCameraFromMinimap(e); });
+    window.addEventListener('mouseup', () => { miniDragging = false; });
+
+    function startSelectedLevel() {
+        Sound.init();
+        Sound.build();
+        const cur = LEVEL_DATA.find(l => l.id === selectedLevel) || LEVEL_DATA[0];
+        document.getElementById('levelOverlay').classList.add('hidden');
+        initWorld(false, cur.biome || 'desert');
+    }
+
+    function togglePause() {
+        if (!state.running || state.demoMode || state.gameOver) return;
+        state.paused = !state.paused;
+        document.getElementById('pauseOverlay').classList.toggle('hidden', !state.paused);
+    }
+
+    // Button-Events verdrahten
+    document.getElementById('startBtn')?.addEventListener('click', openLevelMap);
+    document.getElementById('restartBtn')?.addEventListener('click', openLevelMap);
+    document.getElementById('lvlNextBtn')?.addEventListener('click', startSelectedLevel);
+    document.getElementById('lvlBackBtn')?.addEventListener('click', () => {
+        Sound.click();
+        document.getElementById('levelOverlay').classList.add('hidden');
+        document.getElementById('startOverlay').classList.remove('hidden');
+    });
+    document.querySelectorAll('.world-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            Sound.click();
+            document.querySelectorAll('.world-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            selectedWorld = parseInt(tab.dataset.world, 10) || 0;
+            renderLevelMap();
+        });
+    });
+    document.getElementById('resumeBtn')?.addEventListener('click', togglePause);
+    document.getElementById('pauseRestartBtn')?.addEventListener('click', startSelectedLevel);
+    document.getElementById('pauseMenuBtn')?.addEventListener('click', openLevelMap);
+    document.getElementById('muteBtn')?.addEventListener('click', (e) => {
+        Sound.muted = !Sound.muted;
+        e.currentTarget.textContent = Sound.muted ? '🔇 STUMM' : '🔊 TON';
+    });
+    window.addEventListener('keydown', (e) => {
+        state.keys[e.key.toLowerCase()] = true;
+        if (e.key === 'Escape') togglePause();
+    });
+
     let lastTime = 0;
     function loop(now) {
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         update(dt);
         render();
+        renderMinimap();
         requestAnimationFrame(loop);
     }
 
