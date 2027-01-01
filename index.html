@@ -150,7 +150,7 @@
                     <div><span class="text-sky-400 font-bold">Linksklick / Ziehen:</span> Einheiten wählen</div>
                     <div><span class="text-sky-400 font-bold">Doppelklick:</span> Alle desselben Typs</div>
                     <div><span class="text-emerald-400 font-bold">Rechtsklick Boden:</span> Bewegen</div>
-                    <div><span class="text-emerald-400 font-bold">Rechtsklick Erz/Gas:</span> Abbauen (WBF)</div>
+                    <div><span class="text-emerald-400 font-bold">Rechtsklick Erz/Gas:</span> Abbauen (WBD)</div>
                     <div><span class="text-rose-400 font-bold">Rechtsklick Feind:</span> Angreifen</div>
                     <div><span class="text-amber-400 font-bold">WASD / Pfeile / Radar:</span> Kamera</div>
                 </div>
@@ -207,15 +207,15 @@
 
             <!-- Stats / Gruppe -->
             <div id="selStats" class="text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
-                <span class="text-slate-400">Tipp: Wähle WBFs für Ressourcen & Kasernen für Marines/Panzer.</span>
+                <span class="text-slate-400">Tipp: Wähle WBDs für Ressourcen & Kasernen für Marines/Panzer.</span>
             </div>
         </div>
 
         <!-- AKTIONS-BUTTONS RECHTS -->
         <div class="w-48 sm:w-72 h-full border border-slate-700/80 rounded bg-slate-950/75 p-1.5 grid grid-cols-3 grid-rows-2 gap-1.5 shrink-0" id="commandCard">
-            <button id="btnWorker" class="hud-button rounded flex flex-col items-center justify-center p-1 text-[10px] sm:text-xs font-bold text-sky-100 cursor-pointer" title="WBF-Arbeiter (50 Min)">
+            <button id="btnWorker" class="hud-button rounded flex flex-col items-center justify-center p-1 text-[10px] sm:text-xs font-bold text-sky-100 cursor-pointer" title="WBD-Arbeiter (50 Min)">
                 <span class="text-sm sm:text-base">🛠️</span>
-                <span>WBF</span>
+                <span>WBD</span>
                 <span class="text-[9px] text-sky-400">50M</span>
             </button>
             <button id="btnMarine" class="hud-button rounded flex flex-col items-center justify-center p-1 text-[10px] sm:text-xs font-bold text-sky-100 cursor-pointer" title="Space Marine (50 Min)">
@@ -343,7 +343,7 @@
         barracks:       { name: 'Kaserne', maxHp: 550, radius: 36, isBuilding: true, costMin: 150, costGas: 0 },
         depot:          { name: 'Versorgungsdepot', maxHp: 320, radius: 26, isBuilding: true, costMin: 100, costGas: 0, supply: 10 },
         hive:           { name: 'Vrafhagok-Brutstätte', maxHp: 1200, radius: 54, isBuilding: true },
-        worker:         { name: 'WBF-Arbeiter', maxHp: 55, radius: 12, speed: 98, dmg: 5, range: 26, cooldown: 0.9, costMin: 50, costGas: 0, supply: 1, carryMax: 10 },
+        worker:         { name: 'WBD-Arbeiter', maxHp: 55, radius: 12, speed: 98, dmg: 5, range: 26, cooldown: 0.9, costMin: 50, costGas: 0, supply: 1, carryMax: 10 },
         marine:         { name: 'Space Marine', maxHp: 65, radius: 11, speed: 105, dmg: 11, range: 165, cooldown: 0.52, costMin: 50, costGas: 0, supply: 1 },
         tank:           { name: 'Belagerungspanzer', maxHp: 210, radius: 18, speed: 74, dmg: 36, range: 240, cooldown: 1.35, costMin: 125, costGas: 50, supply: 2 },
         vrafhagok_ling: { name: 'Vrafhagok-Stürmer', maxHp: 45, radius: 10, speed: 128, dmg: 8, range: 22, cooldown: 0.65, costMin: 0, costGas: 0, supply: 1 },
@@ -1490,7 +1490,7 @@
             elSelSub.textContent = 'Wähle Einheiten oder Gebäude aus.';
             elSelCount.classList.add('hidden');
             elSelHpWrap.classList.add('hidden');
-            elSelStats.innerHTML = '<span class="text-slate-400">Tipp: Wähle WBFs für Ressourcen & Kasernen für Marines/Panzer.</span>';
+            elSelStats.innerHTML = '<span class="text-slate-400">Tipp: Wähle WBDs für Ressourcen & Kasernen für Marines/Panzer.</span>';
         } else if (selList.length === 1) {
             const e = selList[0], s = STATS[e.type];
             elSelTitle.textContent = s.name;
