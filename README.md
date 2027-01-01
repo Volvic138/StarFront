@@ -1,5 +1,7 @@
-Ein mit und von Gemeni generiertes an Starcraft 2* angelegtes Spiel.
-Spiele es hier Kostenlos im Browser!
+Ein eigenständiges, mit Unterstützung von Google Gemini entwickeltes Sci-Fi-Echtzeitstrategiespiel.
+
+🚀 Spiele StarFront kostenlos direkt im Browser!
+
 https://volvic138.github.io/StarFront/
 
-*Ein auf Battle.net verfügbares Stratigie Spiel
+StarFront ist ein unabhängiges Fan-freies Projekt und steht in keiner Verbindung zu Blizzard Entertainment.
