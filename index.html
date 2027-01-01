@@ -84,6 +84,46 @@
             );
             pointer-events: none;
         }
+
+        /* Neonblauer Level-Verlauf */
+        .lvl-box {
+            background: rgba(6, 14, 28, 0.92);
+            border: 2px solid #2b6cb0;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.25), inset 0 0 10px rgba(14, 165, 233, 0.12);
+            clip-path: polygon(10% 0, 90% 0, 100% 18%, 100% 82%, 90% 100%, 10% 100%, 0 82%, 0 18%);
+            transition: all 0.16s ease;
+        }
+        .lvl-box:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.7), inset 0 0 14px rgba(56, 189, 248, 0.35);
+            transform: translate(-50%, -50%) scale(1.08);
+        }
+        .lvl-box.active {
+            border-color: #7dd3fc;
+            background: rgba(12, 34, 64, 0.96);
+            box-shadow: 0 0 26px rgba(56, 189, 248, 0.95), 0 0 8px #38bdf8, inset 0 0 16px rgba(56, 189, 248, 0.45);
+        }
+        .world-tab {
+            transition: all 0.15s ease;
+        }
+        .world-tab.active {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.75);
+        }
+        .lvl-nav-btn {
+            background: rgba(6, 16, 32, 0.92);
+            border: 2px solid #2563eb;
+            box-shadow: 0 0 14px rgba(37, 99, 235, 0.4), inset 0 0 10px rgba(56, 189, 248, 0.15);
+            clip-path: polygon(8% 0, 92% 0, 100% 25%, 100% 75%, 92% 100%, 8% 100%, 0 75%, 0 25%);
+            transition: all 0.15s ease;
+        }
+        .lvl-nav-btn:hover {
+            border-color: #38bdf8;
+            background: rgba(14, 42, 78, 0.96);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.75);
+        }
     </style>
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden">
@@ -157,6 +197,82 @@
 
                 <button id="startBtn" class="hud-button font-sci text-lg font-bold tracking-widest px-9 py-3 rounded-lg text-white border-sky-400 bg-gradient-to-b from-sky-600 to-sky-900 hover:from-sky-500 hover:to-sky-800 shadow-[0_0_25px_rgba(56,189,248,0.45)] cursor-pointer">
                     SPIEL STARTEN
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL-VERLAUF OVERLAY (Neonblau) -->
+        <div id="levelOverlay" class="hidden fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-[#020612]">
+            <!-- Sternenhimmel & Planeten-Horizont -->
+            <div class="absolute inset-0 pointer-events-none" style="background:
+                radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
+                radial-gradient(1px 1px at 28% 14%, #bae6fd, transparent),
+                radial-gradient(1.5px 1.5px at 46% 30%, #fff, transparent),
+                radial-gradient(1px 1px at 64% 18%, #e0f2fe, transparent),
+                radial-gradient(2px 2px at 82% 26%, #fff, transparent),
+                radial-gradient(1px 1px at 91% 12%, #bae6fd, transparent),
+                radial-gradient(1.5px 1.5px at 18% 58%, #fff, transparent),
+                radial-gradient(1px 1px at 78% 62%, #fff, transparent),
+                radial-gradient(1px 1px at 54% 10%, #bae6fd, transparent),
+                radial-gradient(1.5px 1.5px at 36% 44%, #fff, transparent),
+                linear-gradient(180deg, #02050d 0%, #050d1f 65%, #0a1628 100%);">
+            </div>
+            <!-- Planet / Station Horizont -->
+            <div id="planetHorizon" class="absolute left-1/2 -translate-x-1/2 -bottom-[58%] w-[125vw] h-[105vh] rounded-full pointer-events-none transition-all duration-500"
+                 style="background: radial-gradient(circle at 50% 18%, #4b5563 0%, #1f2937 42%, #090d16 72%); box-shadow: 0 -8px 60px rgba(56, 189, 248, 0.25), inset 0 18px 50px rgba(255,255,255,0.12);">
+            </div>
+
+            <!-- Header mit Titel & Welten-Tabs -->
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 pt-4">
+                <div class="px-5 py-2 rounded border-2 border-sky-500/70 bg-[#061022]/90 shadow-[0_0_20px_rgba(56,189,248,0.3)]">
+                    <h2 class="font-sci text-xl sm:text-2xl font-bold tracking-widest text-white">Level-Verlauf</h2>
+                </div>
+
+                <div class="flex items-center gap-1 sm:gap-2 p-1.5 rounded-lg border-2 border-sky-600/70 bg-[#050d1c]/90 shadow-[0_0_18px_rgba(37,99,235,0.3)]">
+                    <button class="world-tab active font-sci text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-1.5 rounded border border-transparent text-slate-300 hover:text-white cursor-pointer" data-world="0">
+                        Welt 1: Mond
+                    </button>
+                    <button class="world-tab font-sci text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-1.5 rounded border border-transparent text-slate-300 hover:text-white cursor-pointer" data-world="1">
+                        Welt 2: Mars
+                    </button>
+                    <button class="world-tab font-sci text-[10px] sm:text-xs font-bold px-3 sm:px-4 py-1.5 rounded border border-transparent text-slate-300 hover:text-white cursor-pointer" data-world="2">
+                        Welt 3: Raumstation Interplendaris
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interaktiver Level-Pfad (1 bis 13) -->
+            <div class="relative z-10 flex-1 w-full max-w-6xl mx-auto my-2 px-4">
+                <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 500" preserveAspectRatio="none">
+                    <defs>
+                        <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="4" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <polyline points="110,185 225,115 375,120 520,125 660,130 795,130 915,245 820,365 690,365 560,365 425,365 290,365 155,365"
+                              fill="none" stroke="#38bdf8" stroke-width="4" filter="url(#neonGlow)" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+
+                <div id="levelNodes" class="relative w-full h-full"></div>
+            </div>
+
+            <!-- Untere Navigation: Zurück / Weiter -->
+            <div class="relative z-10 flex items-center justify-between px-4 sm:px-8 pb-5">
+                <button id="lvlBackBtn" class="lvl-nav-btn font-sci text-sm sm:text-base font-bold text-sky-100 px-6 py-2.5 flex items-center gap-2 cursor-pointer">
+                    <span class="text-sky-400">⬅</span> Zurück
+                </button>
+
+                <div class="hidden sm:flex flex-col items-center text-center px-4 py-1.5 rounded bg-[#050d1c]/85 border border-sky-500/40">
+                    <span id="lvlInfoTitle" class="font-sci text-xs sm:text-sm text-sky-300 font-bold tracking-wider">Welt 1 • Level 1: Die Brutstätte</span>
+                    <span id="lvlInfoMeta" class="text-[11px] text-slate-300">Start: 180M / 60G • Brutstätte: 1200 HP</span>
+                </div>
+
+                <button id="lvlNextBtn" class="lvl-nav-btn font-sci text-sm sm:text-base font-bold text-sky-100 px-6 py-2.5 flex items-center gap-2 cursor-pointer">
+                    Weiter <span class="text-sky-400">➔</span>
                 </button>
             </div>
         </div>
@@ -375,6 +491,7 @@
 
     // --- PROZEDURALE OFFSCREEN-TEXTUREN ---
     let terrainPattern = null;
+    let junglePattern = null;
     let metalPattern = null;
 
     function buildProceduralTextures() {
@@ -438,6 +555,31 @@
 
         terrainPattern = ctx.createPattern(tCan, 'repeat');
 
+        // 1b. Dschungel-Boden für Level 2: Die Rebellion (256x256 gekachelt)
+        const jCan = document.createElement('canvas');
+        jCan.width = 256; jCan.height = 256;
+        const jCtx = jCan.getContext('2d');
+        jCtx.fillStyle = '#182b1c';
+        jCtx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2400; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const s = 1 + Math.random() * 2.8;
+            jCtx.fillStyle = Math.random() > 0.45 ? 'rgba(46, 98, 52, 0.22)' : 'rgba(10, 22, 12, 0.28)';
+            jCtx.fillRect(x, y, s, s);
+        }
+        for (let i = 0; i < 22; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const r = 18 + Math.random() * 42;
+            const g = jCtx.createRadialGradient(x, y, 2, x, y, r);
+            g.addColorStop(0, i % 2 === 0 ? 'rgba(54, 120, 58, 0.22)' : 'rgba(12, 26, 14, 0.26)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            jCtx.fillStyle = g;
+            jCtx.beginPath(); jCtx.arc(x, y, r, 0, Math.PI * 2); jCtx.fill();
+        }
+        junglePattern = ctx.createPattern(jCan, 'repeat');
+
         // 2. Metall-Grating rund um die Terraner-Basis
         const mCan = document.createElement('canvas');
         mCan.width = 64; mCan.height = 64;
@@ -477,6 +619,8 @@
         shockwaves: [],
         dust: [],
         craters: [],
+        trees: [],
+        biome: 'desert',
         selectedIds: new Set(),
         camX: 0,
         camY: 0,
@@ -521,9 +665,150 @@
         return { used, max };
     }
 
+    function findEntityById(id) {
+        return state.units.find(u => u.id === id) || state.buildings.find(b => b.id === id) || null;
+    }
+
+    function findNearestEnemy(u, maxRange) {
+        let best = null;
+        let bestDist = maxRange;
+        for (const other of state.units) {
+            if (other.owner !== u.owner) {
+                const d = dist(u.x, u.y, other.x, other.y);
+                if (d < bestDist) { bestDist = d; best = other; }
+            }
+        }
+        for (const b of state.buildings) {
+            if (b.owner !== u.owner) {
+                const d = dist(u.x, u.y, b.x, b.y);
+                if (d < bestDist) { bestDist = d; best = b; }
+            }
+        }
+        return best;
+    }
+
+    function updateUnit(u, dt) {
+        const s = STATS[u.type];
+        if (!s) return;
+        if (u.cd > 0) u.cd -= dt;
+        if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt * 18);
+
+        // WBD-Arbeiter: Ressourcen abbauen & zur Kommandozentrale bringen
+        if (u.type === 'worker' && u.state === 'gather') {
+            if (u.carry >= (s.carryMax || 10)) {
+                const cc = state.buildings.find(b => b.owner === PLAYER && b.type === 'command_center');
+                if (!cc) return;
+                const d = dist(u.x, u.y, cc.x, cc.y);
+                if (d > cc.radius + u.radius + 14) {
+                    moveToward(u, cc.x, cc.y, s.speed, dt);
+                } else {
+                    if (u.carryType === 'mineral') state.minerals += u.carry;
+                    else state.gas += u.carry;
+                    state.minedTotal += u.carry;
+                    u.carry = 0;
+                    Sound.mine();
+                }
+                return;
+            }
+            const res = state.resources.find(r => r.id === u.targetResourceId && r.amount > 0);
+            if (!res) {
+                const nextRes = state.resources.filter(r => r.amount > 0)
+                    .sort((a, b) => dist(u.x, u.y, a.x, a.y) - dist(u.x, u.y, b.x, b.y))[0];
+                if (nextRes) u.targetResourceId = nextRes.id;
+                else u.state = 'idle';
+                return;
+            }
+            const d = dist(u.x, u.y, res.x, res.y);
+            if (d > res.radius + u.radius + 10) {
+                moveToward(u, res.x, res.y, s.speed, dt);
+            } else {
+                u.angle = Math.atan2(res.y - u.y, res.x - u.x);
+                if (u.cd <= 0) {
+                    const take = Math.min(2, res.amount, (s.carryMax || 10) - u.carry);
+                    res.amount -= take;
+                    u.carry += take;
+                    u.carryType = res.type;
+                    u.cd = 0.35;
+                    spawnFlash(res.x, res.y, 16, res.type === 'mineral' ? 'rgba(56,189,248,0.5)' : 'rgba(52,211,153,0.5)', 0.1);
+                }
+            }
+            return;
+        }
+
+        // Reine Bewegung
+        if (u.state === 'move') {
+            if (dist(u.x, u.y, u.targetX, u.targetY) > 10) {
+                moveToward(u, u.targetX, u.targetY, s.speed, dt);
+            } else {
+                u.state = 'idle';
+            }
+            return;
+        }
+
+        // Kampfziel ermitteln
+        let target = u.targetId ? findEntityById(u.targetId) : null;
+        if (!target || target.owner === u.owner || target.hp <= 0) {
+            u.targetId = null;
+            target = findNearestEnemy(u, u.state === 'attack_move' ? 320 : 220);
+        }
+
+        if (target) {
+            const d = dist(u.x, u.y, target.x, target.y);
+            const attackDist = s.range + target.radius + u.radius;
+            if (d > attackDist) {
+                moveToward(u, target.x, target.y, s.speed, dt);
+            } else {
+                const ang = Math.atan2(target.y - u.y, target.x - u.x);
+                u.turretAngle = ang;
+                if (u.type !== 'tank') u.angle = ang;
+                if (u.cd <= 0) {
+                    u.cd = s.cooldown;
+                    if (u.type === 'tank') {
+                        u.recoil = 6;
+                        const spd = 480;
+                        state.projectiles.push({
+                            x: u.x + Math.cos(ang) * 20, y: u.y + Math.sin(ang) * 20,
+                            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                            life: Math.max(0.05, d / spd), dmg: s.dmg, targetId: target.id, kind: 'shell'
+                        });
+                        spawnFlash(u.x + Math.cos(ang) * 22, u.y + Math.sin(ang) * 22, 28, 'rgba(255,200,90,0.8)', 0.12);
+                        Sound.cannon();
+                    } else if (u.type === 'marine') {
+                        const spd = 620;
+                        state.projectiles.push({
+                            x: u.x + Math.cos(ang) * 14, y: u.y + Math.sin(ang) * 14,
+                            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                            life: Math.max(0.04, d / spd), dmg: s.dmg, targetId: target.id, kind: 'bullet'
+                        });
+                        spawnFlash(u.x + Math.cos(ang) * 15, u.y + Math.sin(ang) * 15, 16, 'rgba(255,220,120,0.75)', 0.08);
+                        Sound.rifle();
+                    } else if (u.type === 'hydralisk') {
+                        const spd = 420;
+                        state.projectiles.push({
+                            x: u.x + Math.cos(ang) * 12, y: u.y + Math.sin(ang) * 12,
+                            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                            life: Math.max(0.05, d / spd), dmg: s.dmg, targetId: target.id, kind: 'acid'
+                        });
+                        Sound.acid();
+                    } else {
+                        target.hp -= s.dmg;
+                        spawnFlash(target.x, target.y, 14, 'rgba(244,63,94,0.55)', 0.08);
+                    }
+                }
+            }
+        } else if (u.state === 'attack_move') {
+            if (dist(u.x, u.y, u.targetX, u.targetY) > 14) {
+                moveToward(u, u.targetX, u.targetY, s.speed, dt);
+            } else {
+                u.state = 'idle';
+            }
+        }
+    }
+
     // --- WELT INITIALISIEREN ---
-    function initWorld(isDemo = false) {
+    function initWorld(isDemo = false, biome = 'desert') {
         state.demoMode = isDemo;
+        state.biome = biome;
         state.running = true;
         state.gameOver = false;
         state.time = 0;
@@ -553,6 +838,26 @@
                 y: 80 + Math.random() * (MAP_H - 160),
                 r: 22 + Math.random() * 62
             });
+        }
+
+        // Dschungel-Bäume (nur im Dschungel-Biom)
+        state.trees = [];
+        if (biome === 'jungle') {
+            for (let i = 0; i < 85; i++) {
+                const tx = 70 + Math.random() * (MAP_W - 140);
+                const ty = 70 + Math.random() * (MAP_H - 140);
+                // Keine Bäume mitten in den Basen
+                if (dist(tx, ty, 350, MAP_H - 310) < 280) continue;
+                if (dist(tx, ty, MAP_W - 310, 270) < 260) continue;
+                if (dist(tx, ty, MAP_W / 2, MAP_H / 2 - 220) < 240) continue;
+                state.trees.push({
+                    x: tx,
+                    y: ty,
+                    r: 22 + Math.random() * 24,
+                    shade: Math.random() > 0.5 ? '#1b4322' : '#14361b',
+                    highlight: Math.random() > 0.5 ? '#2d6a36' : '#3a7d44'
+                });
+            }
         }
 
         // Atmosphärische Staubpartikel
@@ -596,6 +901,22 @@
         spawnBuilding('hive', ENEMY, MAP_W - 310, 270);
         for (let i = 0; i < 4; i++) {
             spawnUnit('vrafhagok_ling', ENEMY, MAP_W - 410 + i * 35, 355);
+        }
+
+        // Rebellen-Außenposten (abtrünnige Menschen-KI im Dschungel)
+        if (biome === 'jungle') {
+            const rx = MAP_W / 2 + 40;
+            const ry = MAP_H / 2 - 220;
+            const rBase = spawnBuilding('barracks', ENEMY, rx, ry);
+            rBase.faction = 'rebel';
+            rBase.hp = 680;
+            rBase.maxHp = 680;
+            for (let i = 0; i < 3; i++) {
+                const rm = spawnUnit('marine', ENEMY, rx - 55 + i * 45, ry + 75);
+                rm.faction = 'rebel';
+            }
+            const rt = spawnUnit('tank', ENEMY, rx + 70, ry + 65);
+            rt.faction = 'rebel';
         }
 
         // Im Demo-Modus ein kleines Gefecht für den lebendigen Startbildschirm
@@ -722,55 +1043,14 @@
             }
         }
 
-        // Beschädigte Gebäude rauchen lassen
-        for (const b of state.buildings) {
-            if (b.hp < b.maxHp * 0.6 && Math.random() < dt * 4) {
-                state.particles.push({
-                    x: b.x + (Math.random() - 0.5) * b.radius,
-                    y: b.y + (Math.random() - 0.5) * b.radius * 0.6,
-                    vx: 14, vy: -22 - Math.random() * 16,
-                    life: 1.1, maxLife: 1.1, size: 9 + Math.random() * 10,
-                    color: '#262220', kind: 'smoke'
-                });
-            }
+        // Alle Einheiten aktualisieren (Bewegung, Abbau, Kampf)
+        for (const u of state.units) {
+            updateUnit(u, dt);
         }
 
-        // Vespene-Gas-Dampf
-        for (const r of state.resources) {
-            if (r.type === 'gas' && r.amount > 0 && Math.random() < dt * 3.5) {
-                state.particles.push({
-                    x: r.x + (Math.random() - 0.5) * 14,
-                    y: r.y - 4,
-                    vx: 6 + (Math.random() - 0.5) * 8,
-                    vy: -20 - Math.random() * 14,
-                    life: 0.9, maxLife: 0.9, size: 7 + Math.random() * 6,
-                    color: 'rgba(52, 211, 153, 0.35)', kind: 'steam'
-                });
-            }
-        }
-
-        for (const u of state.units) updateUnit(u, dt);
-
-        // Weiche Separation
-        for (let i = 0; i < state.units.length; i++) {
-            const a = state.units[i];
-            for (let j = i + 1; j < state.units.length; j++) {
-                const b = state.units[j];
-                const d = dist(a.x, a.y, b.x, b.y);
-                const minDist = a.radius + b.radius + 3;
-                if (d > 0.1 && d < minDist) {
-                    const push = (minDist - d) * 0.45;
-                    const nx = (b.x - a.x) / d, ny = (b.y - a.y) / d;
-                    a.x -= nx * push * 0.4; a.y -= ny * push * 0.4;
-                    b.x += nx * push * 0.4; b.y += ny * push * 0.4;
-                }
-            }
-            a.x = clamp(a.x, a.radius, MAP_W - a.radius);
-            a.y = clamp(a.y, a.radius, MAP_H - a.radius);
-        }
-
-        // Projektile (Leuchtspur-Kugeln / Panzer-Granaten / Säure)
-        state.projectiles = state.projectiles.filter(p => {
+        // Projektile bewegen & Schaden anrichten
+        for (let i = state.projectiles.length - 1; i >= 0; i--) {
+            const p = state.projectiles[i];
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.life -= dt;
@@ -779,205 +1059,109 @@
                 if (target) {
                     target.hp -= p.dmg;
                     if (p.kind === 'shell') {
-                        spawnExplosion(p.x, p.y, 0.65, false);
+                        spawnExplosion(p.x, p.y, 0.75, false);
                     } else if (p.kind === 'acid') {
-                        spawnFlash(p.x, p.y, 20, 'rgba(163, 230, 53, 0.5)', 0.1);
+                        spawnFlash(p.x, p.y, 18, 'rgba(163, 230, 53, 0.6)', 0.1);
                     } else {
-                        spawnFlash(p.x, p.y, 14, 'rgba(255, 220, 140, 0.5)', 0.07);
+                        spawnFlash(p.x, p.y, 12, 'rgba(255, 220, 120, 0.55)', 0.08);
                     }
                 }
-                return false;
+                state.projectiles.splice(i, 1);
             }
-            return true;
-        });
+        }
 
-        // Tote entfernen
-        state.units = state.units.filter(u => {
+        // Schockwellen, Partikel & Lichtblitze aktualisieren
+        for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+            const s = state.shockwaves[i];
+            s.life -= dt;
+            s.r += (s.maxR - s.r) * Math.min(1, dt * 10);
+            if (s.life <= 0) state.shockwaves.splice(i, 1);
+        }
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+            const p = state.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.flashes.length - 1; i >= 0; i--) {
+            state.flashes[i].life -= dt;
+            if (state.flashes[i].life <= 0) state.flashes.splice(i, 1);
+        }
+
+        // Tote Einheiten entfernen
+        for (let i = state.units.length - 1; i >= 0; i--) {
+            const u = state.units[i];
             if (u.hp <= 0) {
-                spawnExplosion(u.x, u.y, u.type === 'tank' ? 1.25 : 0.7, u.owner === ENEMY);
-                Sound.explosion();
+                const isOrganic = u.type === 'vrafhagok_ling' || u.type === 'hydralisk';
+                spawnExplosion(u.x, u.y, u.type === 'tank' ? 1.15 : 0.65, isOrganic);
+                if (u.owner === ENEMY) {
+                    state.kills++;
+                    Sound.explosion();
+                }
                 state.selectedIds.delete(u.id);
-                if (u.owner === ENEMY) state.kills++;
-                return false;
+                state.units.splice(i, 1);
             }
-            return true;
-        });
+        }
 
-        state.buildings = state.buildings.filter(b => {
+        // Zerstörte Gebäude entfernen
+        for (let i = state.buildings.length - 1; i >= 0; i--) {
+            const b = state.buildings[i];
             if (b.hp <= 0) {
-                spawnExplosion(b.x, b.y, 2.0, b.owner === ENEMY);
+                spawnExplosion(b.x, b.y, 1.8, b.type === 'hive');
                 Sound.explosion();
                 state.selectedIds.delete(b.id);
-                return false;
+                state.buildings.splice(i, 1);
             }
-            return true;
-        });
+        }
 
-        state.flashes = state.flashes.filter(f => { f.life -= dt; return f.life > 0; });
-        state.shockwaves = state.shockwaves.filter(s => {
-            s.life -= dt;
-            s.r += (s.maxR - s.r) * dt * 8;
-            return s.life > 0;
-        });
-        state.particles = state.particles.filter(p => {
-            p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-            if (p.kind === 'smoke' || p.kind === 'steam') p.size += dt * 10;
-            return p.life > 0;
-        });
-
+        // Sieg / Niederlage prüfen
         if (!state.demoMode) {
-            const hasCC = state.buildings.some(b => b.owner === PLAYER && b.type === 'command_center');
-            const hasHive = state.buildings.some(b => b.owner === ENEMY && b.type === 'hive');
-            if (!hasHive) endGame(true);
-            else if (!hasCC) endGame(false);
+            const cc = state.buildings.find(b => b.owner === PLAYER && b.type === 'command_center');
+            const enemyBuildings = state.buildings.filter(b => b.owner === ENEMY);
+            if (!cc) endGame(false);
+            else if (enemyBuildings.length === 0) endGame(true);
         }
 
         updateHud();
     }
 
     function spawnEnemyWave() {
+        const rebelBase = state.buildings.find(b => b.owner === ENEMY && b.faction === 'rebel');
         const hive = state.buildings.find(b => b.owner === ENEMY && b.type === 'hive');
         const cc = state.buildings.find(b => b.owner === PLAYER && b.type === 'command_center');
-        if (!hive || !cc) return;
-        const zCount = 3 + state.wave * 2;
-        const hCount = Math.floor(state.wave / 2);
+        if (!cc) return;
 
-        for (let i = 0; i < zCount; i++) {
-            const u = spawnUnit('vrafhagok_ling', ENEMY, hive.x - 50 + Math.random() * 100, hive.y + 60 + Math.random() * 50);
-            u.state = 'attack_move'; u.targetX = cc.x; u.targetY = cc.y;
-        }
-        for (let i = 0; i < hCount; i++) {
-            const u = spawnUnit('hydralisk', ENEMY, hive.x - 40 + Math.random() * 80, hive.y + 75 + Math.random() * 40);
-            u.state = 'attack_move'; u.targetX = cc.x; u.targetY = cc.y;
-        }
-        showToast(`WARNUNG: Vrafhagok-Welle ${state.wave} rückt vor!`, 'text-rose-400');
-    }
-
-    function findNearestEnemy(unit, maxDist = 240) {
-        let best = null, bestD = maxDist;
-        for (const u of state.units) {
-            if (u.owner === unit.owner) continue;
-            const d = dist(unit.x, unit.y, u.x, u.y);
-            if (d < bestD) { bestD = d; best = u; }
-        }
-        if (best) return best;
-        for (const b of state.buildings) {
-            if (b.owner === unit.owner) continue;
-            const d = dist(unit.x, unit.y, b.x, b.y) - b.radius;
-            if (d < bestD) { bestD = d; best = b; }
-        }
-        return best;
-    }
-
-    function findEntityById(id) {
-        return state.units.find(u => u.id === id) || state.buildings.find(b => b.id === id) || null;
-    }
-
-    function fireProjectile(u, target, speed, dmg, kind) {
-        const ang = Math.atan2(target.y - u.y, target.x - u.x);
-        const mx = u.x + Math.cos(ang) * (u.radius + 8);
-        const my = u.y + Math.sin(ang) * (u.radius + 8);
-        const d = dist(mx, my, target.x, target.y);
-        const travel = Math.max(0.05, d / speed);
-        state.projectiles.push({
-            x: mx, y: my,
-            vx: (target.x - mx) / travel,
-            vy: (target.y - my) / travel,
-            life: travel,
-            dmg,
-            targetId: target.id,
-            kind
-        });
-        // Mündungsfeuer
-        spawnFlash(mx, my, kind === 'shell' ? 32 : 18, kind === 'acid' ? 'rgba(163,230,53,0.65)' : 'rgba(255,220,120,0.8)', 0.08);
-    }
-
-    function updateUnit(u, dt) {
-        const s = STATS[u.type];
-        if (u.cd > 0) u.cd -= dt;
-        if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt * 16);
-
-        // Arbeiter-Logik
-        if (u.type === 'worker' && (u.state === 'gather' || u.state === 'return')) {
-            if (u.state === 'gather') {
-                const res = state.resources.find(r => r.id === u.targetResourceId);
-                if (!res || res.amount <= 0) { u.state = 'idle'; return; }
-                const d = dist(u.x, u.y, res.x, res.y);
-                if (d > res.radius + u.radius + 10) {
-                    moveToward(u, res.x, res.y, s.speed, dt);
-                } else {
-                    u.angle = Math.atan2(res.y - u.y, res.x - u.x);
-                    if (u.cd <= 0) {
-                        u.cd = 0.65;
-                        const take = Math.min(s.carryMax, res.amount);
-                        res.amount -= take;
-                        u.carry = take;
-                        u.carryType = res.type;
-                        u.state = 'return';
-                        Sound.mine();
-                        spawnFlash(res.x, res.y, 26, res.type === 'mineral' ? 'rgba(56,189,248,0.6)' : 'rgba(52,211,153,0.6)', 0.14);
-                    }
-                }
-            } else {
-                const cc = state.buildings.find(b => b.owner === PLAYER && b.type === 'command_center');
-                if (!cc) { u.state = 'idle'; return; }
-                const d = dist(u.x, u.y, cc.x, cc.y);
-                if (d > cc.radius + u.radius + 12) {
-                    moveToward(u, cc.x, cc.y, s.speed, dt);
-                } else {
-                    if (u.carryType === 'mineral') state.minerals += u.carry;
-                    else if (u.carryType === 'gas') state.gas += u.carry;
-                    state.minedTotal += u.carry;
-                    u.carry = 0;
-                    u.state = 'gather';
-                }
+        // Vrafhagok-Welle
+        if (hive) {
+            const zCount = 3 + state.wave * 2;
+            for (let i = 0; i < zCount; i++) {
+                const z = spawnUnit('vrafhagok_ling', ENEMY, hive.x - 45 + Math.random() * 90, hive.y + 70);
+                z.state = 'attack_move'; z.targetX = cc.x; z.targetY = cc.y;
             }
-            return;
-        }
-
-        // Kampf
-        let target = u.targetId ? findEntityById(u.targetId) : null;
-        if (target && target.owner === u.owner) target = null;
-
-        if (!target && (u.state === 'idle' || u.state === 'attack_move')) {
-            const aggroRange = u.type === 'worker' ? 75 : Math.max(s.range + 45, 220);
-            target = findNearestEnemy(u, aggroRange);
-        }
-
-        if (target && u.state !== 'move') {
-            const d = dist(u.x, u.y, target.x, target.y) - (target.isBuilding ? target.radius : 0);
-            const aim = Math.atan2(target.y - u.y, target.x - u.x);
-            u.turretAngle = aim;
-            if (u.type !== 'tank') u.angle = aim;
-
-            if (d <= s.range + u.radius) {
-                if (u.cd <= 0) {
-                    u.cd = s.cooldown;
-                    if (u.type === 'marine') {
-                        fireProjectile(u, target, 680, s.dmg, 'tracer');
-                        Sound.rifle();
-                    } else if (u.type === 'tank') {
-                        u.recoil = 6;
-                        fireProjectile(u, target, 520, s.dmg, 'shell');
-                        Sound.cannon();
-                    } else if (u.type === 'hydralisk') {
-                        fireProjectile(u, target, 460, s.dmg, 'acid');
-                        Sound.acid();
-                    } else {
-                        target.hp -= s.dmg;
-                        spawnFlash(target.x, target.y, 16, u.owner === PLAYER ? 'rgba(56,189,248,0.4)' : 'rgba(244,63,94,0.45)', 0.08);
-                    }
-                }
-            } else {
-                moveToward(u, target.x, target.y, s.speed, dt);
+            const hCount = Math.floor(state.wave / 2);
+            for (let i = 0; i < hCount; i++) {
+                const h = spawnUnit('hydralisk', ENEMY, hive.x - 30 + Math.random() * 60, hive.y + 85);
+                h.state = 'attack_move'; h.targetX = cc.x; h.targetY = cc.y;
             }
-            return;
         }
 
-        if (u.state === 'move' || u.state === 'attack_move') {
-            const d = dist(u.x, u.y, u.targetX, u.targetY);
-            if (d > 8) moveToward(u, u.targetX, u.targetY, s.speed, dt);
-            else u.state = 'idle';
+        // Abtrünnige Menschen-Rebellen senden ebenfalls Trupps
+        if (rebelBase) {
+            const mCount = 2 + Math.floor(state.wave / 2);
+            for (let i = 0; i < mCount; i++) {
+                const rm = spawnUnit('marine', ENEMY, rebelBase.x - 40 + Math.random() * 80, rebelBase.y + 65);
+                rm.faction = 'rebel';
+                rm.state = 'attack_move'; rm.targetX = cc.x; rm.targetY = cc.y;
+            }
+            if (state.wave % 2 === 0) {
+                const rt = spawnUnit('tank', ENEMY, rebelBase.x + 25, rebelBase.y + 75);
+                rt.faction = 'rebel';
+                rt.state = 'attack_move'; rt.targetX = cc.x; rt.targetY = cc.y;
+            }
+            showToast(`WARNUNG: Welle ${state.wave} — Vrafhagok & Rebellen greifen an!`, 'text-rose-400');
+        } else if (hive) {
+            showToast(`WARNUNG: Vrafhagok-Welle ${state.wave} rückt vor!`, 'text-rose-400');
         }
     }
 
@@ -1018,11 +1202,15 @@
 
     // --- RENDERING ---
     function render() {
+        ctx.clearRect(0, 0, state.viewW, state.viewH);
         ctx.save();
         ctx.translate(-state.camX, -state.camY);
 
-        // 1. Prozeduraler Wüsten-/Canyon-Boden
-        if (terrainPattern) {
+        // 1. Prozeduraler Wüsten-/Canyon-Boden oder Dschungel-Boden
+        if (state.biome === 'jungle' && junglePattern) {
+            ctx.fillStyle = junglePattern;
+            ctx.fillRect(state.camX, state.camY, state.viewW, state.viewH);
+        } else if (terrainPattern) {
             ctx.fillStyle = terrainPattern;
             ctx.fillRect(state.camX, state.camY, state.viewW, state.viewH);
         } else {
@@ -1082,24 +1270,17 @@
             // Lichtschein auf dem Boden
             const g = ctx.createRadialGradient(r.x, r.y, 4, r.x, r.y, r.radius * 2.4);
             if (r.type === 'mineral') {
-                g.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
+                g.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
                 g.addColorStop(1, 'rgba(56, 189, 248, 0)');
             } else {
-                g.addColorStop(0, 'rgba(52, 211, 153, 0.35)');
+                g.addColorStop(0, 'rgba(52, 211, 153, 0.28)');
                 g.addColorStop(1, 'rgba(52, 211, 153, 0)');
             }
             ctx.fillStyle = g;
             ctx.beginPath(); ctx.arc(r.x, r.y, r.radius * 2.4, 0, Math.PI * 2); ctx.fill();
 
-            // Gerichteter Schatten
-            ctx.fillStyle = 'rgba(0,0,0,0.45)';
-            ctx.beginPath(); ctx.ellipse(r.x + 8, r.y + 8, r.radius * 0.9, r.radius * 0.55, 0.2, 0, Math.PI * 2); ctx.fill();
-
-            if (r.type === 'mineral') {
-                drawMineralCluster(r.x, r.y);
-            } else {
-                drawGasGeyser(r.x, r.y);
-            }
+            if (r.type === 'mineral') drawMineralCluster(r.x, r.y);
+            else drawGasGeyser(r.x, r.y);
         }
 
         // 3. Gebäude (2.5D mit Schlagschatten)
@@ -1115,7 +1296,7 @@
             ctx.beginPath(); ctx.ellipse(b.x + 14, b.y + 16, b.radius * 1.15, b.radius * 0.85, 0.15, 0, Math.PI * 2); ctx.fill();
 
             if (b.type === 'command_center') drawCommandCenter(b.x, b.y, b.radius);
-            else if (b.type === 'barracks') drawBarracks(b.x, b.y, b.radius);
+            else if (b.type === 'barracks') drawBarracks(b.x, b.y, b.radius, b.faction === 'rebel');
             else if (b.type === 'depot') drawDepot(b.x, b.y, b.radius);
             else if (b.type === 'hive') drawHive(b.x, b.y, b.radius);
 
@@ -1140,6 +1321,21 @@
             else if (u.type === 'hydralisk') drawHydralisk(u);
 
             drawHealthBar(u.x, u.y - u.radius - 11, u.radius * 2.2, u.hp, u.maxHp, sel || u.hp < u.maxHp);
+        }
+
+        // 4b. Realistische 2.5D Dschungel-Bäume (mit Stamm-Hitbox & Schlagschatten)
+        if (state.biome === 'jungle' && state.trees.length > 0) {
+            for (const t of state.trees) {
+                const trunkR = t.trunkR || t.r * 0.42;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+                ctx.beginPath(); ctx.ellipse(t.x + 12, t.y + 12, t.r * 1.15, t.r * 0.85, 0.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#3b281c';
+                ctx.beginPath(); ctx.arc(t.x, t.y, trunkR, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = t.shade;
+                ctx.beginPath(); ctx.arc(t.x, t.y - 4, t.r, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = t.highlight;
+                ctx.beginPath(); ctx.arc(t.x - t.r * 0.22, t.y - t.r * 0.28, t.r * 0.68, 0, Math.PI * 2); ctx.fill();
+            }
         }
 
         // 5. Projektile (Leuchtspur)
@@ -1291,21 +1487,23 @@
         ctx.restore();
     }
 
-    function drawBarracks(x, y, r) {
+    function drawBarracks(x, y, r, isRebel = false) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.fillStyle = '#27313d'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+        ctx.fillStyle = isRebel ? '#3b2420' : '#27313d';
+        ctx.strokeStyle = isRebel ? '#ea580c' : '#475569';
+        ctx.lineWidth = 2;
         ctx.fillRect(-r, -r * 0.8, r * 2, r * 1.6);
         ctx.strokeRect(-r, -r * 0.8, r * 2, r * 1.6);
         // Hangardach mit Streifen
-        ctx.fillStyle = '#475569';
+        ctx.fillStyle = isRebel ? '#7c2d12' : '#475569';
         ctx.fillRect(-r * 0.82, -r * 0.62, r * 1.64, r * 0.75);
-        ctx.fillStyle = '#d97706';
+        ctx.fillStyle = isRebel ? '#f97316' : '#d97706';
         ctx.fillRect(-r * 0.82, -r * 0.12, r * 1.64, 6);
         // Ausfahrtstor
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(-14, r * 0.15, 28, r * 0.62);
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = isRebel ? '#fb923c' : '#38bdf8';
         ctx.fillRect(-10, r * 0.18, 20, 3);
         ctx.restore();
     }
@@ -1367,25 +1565,27 @@
     }
 
     function drawMarine(u) {
+        const isRebel = u.faction === 'rebel';
         ctx.save();
         ctx.translate(u.x, u.y);
         ctx.rotate(u.angle);
         // Schulterplatten
-        ctx.fillStyle = '#1e3a8a';
+        ctx.fillStyle = isRebel ? '#7c2d12' : '#1e3a8a';
         ctx.beginPath(); ctx.ellipse(0, -7, 6, 4, 0.2, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(0, 7, 6, 4, -0.2, 0, Math.PI * 2); ctx.fill();
         // Gewehr
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(2, 2, 13, 3.5);
         // Helm & leuchtendes Visier
-        ctx.fillStyle = '#0284c7';
+        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
         ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#7dd3fc';
+        ctx.fillStyle = isRebel ? '#fdba74' : '#7dd3fc';
         ctx.fillRect(2, -3.5, 4, 7);
         ctx.restore();
     }
 
     function drawTank(u) {
+        const isRebel = u.faction === 'rebel';
         ctx.save();
         ctx.translate(u.x, u.y);
         // Wanne & Ketten
@@ -1396,16 +1596,16 @@
         ctx.fillRect(-18, 7, 36, 7);
         ctx.fillStyle = '#334155';
         ctx.fillRect(-15, -10, 30, 20);
-        ctx.fillStyle = '#0284c7';
+        ctx.fillStyle = isRebel ? '#ea580c' : '#0284c7';
         ctx.fillRect(-12, -8, 22, 16);
         ctx.restore();
         // Drehbarer Turm mit Rückstoß
         ctx.rotate(u.turretAngle);
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = isRebel ? '#9a3412' : '#64748b';
         ctx.fillRect(-8, -7, 16, 14);
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(4 - u.recoil, -2.5, 22, 5);
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = isRebel ? '#fb923c' : '#38bdf8';
         ctx.beginPath(); ctx.arc(-2, 0, 3, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
@@ -1568,8 +1768,165 @@
         Sound.muted = !Sound.muted;
         e.target.textContent = Sound.muted ? '🔇 STUMM' : '🔊 TON';
     });
-    document.getElementById('startBtn').addEventListener('click', () => { Sound.init(); initWorld(false); });
-    document.getElementById('restartBtn').addEventListener('click', () => { Sound.init(); initWorld(false); });
+
+    // --- LEVEL-VERLAUF (3 Welten x 13 Level) ---
+    const WORLDS = [
+        {
+            name: 'Welt 1: Mond',
+            horizon: 'radial-gradient(circle at 50% 18%, #4b5563 0%, #1f2937 42%, #090d16 72%)',
+            glow: 'rgba(56, 189, 248, 0.25)',
+            levels: [
+                'Die Brutstätte', 'Die Rebellion', 'Stille Ebene', 'Außenposten Alpha', 'Schattengraben',
+                'Meteoritenfeld', 'Nordpol-Bunker', 'Erz-Canyon', 'Funksender 4', 'Tiefe Senke',
+                'Vrafhagok-Nest', 'Sturm auf Luna', 'Mond-Zitadelle'
+            ]
+        },
+        {
+            name: 'Welt 2: Mars',
+            horizon: 'radial-gradient(circle at 50% 18%, #b45309 0%, #7c2d12 42%, #1c0a06 72%)',
+            glow: 'rgba(251, 146, 60, 0.3)',
+            levels: [
+                'Rote Dünen', 'Olympus-Pass', 'Rost-Kessel', 'Staubfront', 'Minensektor 7',
+                'Vespene-Schlucht', 'Ares-Station', 'Säureregen', 'Lavagraben', 'Brut-Korridor',
+                'Eisenwall', 'Roter Sturm', 'Mars-Overlord'
+            ]
+        },
+        {
+            name: 'Welt 3: Raumstation Interplendaris',
+            horizon: 'radial-gradient(circle at 50% 18%, #0284c7 0%, #1e3a8a 42%, #030712 72%)',
+            glow: 'rgba(14, 165, 233, 0.35)',
+            levels: [
+                'Andockbucht 1', 'Hangar-Deck', 'Reaktorkern', 'Schleuse Delta', 'Kühlungsring',
+                'Kommandobrücke', 'Waffenkammer', 'Null-G-Sektor', 'Wartungsschacht', 'Bio-Labor',
+                'Hauptgenerator', 'Fluchtkapseln', 'Das Finale'
+            ]
+        }
+    ];
+
+    const NODE_POSITIONS = [
+        [11, 37], [22.5, 23], [37.5, 24], [52, 25], [66, 26], [79.5, 26],
+        [91.5, 49], [82, 73], [69, 73], [56, 73], [42.5, 73], [29, 73], [15.5, 73]
+    ];
+
+    let selectedWorld = 0;
+    let selectedLevel = 1;
+
+    function getLevelConfig(worldIdx, lvlNum) {
+        const diff = worldIdx * 13 + lvlNum;
+        return {
+            title: WORLDS[worldIdx].levels[lvlNum - 1],
+            minerals: Math.max(150, 180 + worldIdx * 30 + (lvlNum % 3) * 20),
+            gas: Math.max(50, 60 + worldIdx * 20),
+            hiveHp: 1100 + diff * 120,
+            waveTimer: Math.max(28, 56 - Math.floor(diff * 0.7)),
+            startEnemies: 3 + Math.floor(diff * 0.45)
+        };
+    }
+
+    function renderLevelMap() {
+        const w = WORLDS[selectedWorld];
+        const horizon = document.getElementById('planetHorizon');
+        horizon.style.background = w.horizon;
+        horizon.style.boxShadow = `0 -8px 60px ${w.glow}, inset 0 18px 50px rgba(255,255,255,0.12)`;
+
+        document.querySelectorAll('.world-tab').forEach(btn => {
+            btn.classList.toggle('active', Number(btn.dataset.world) === selectedWorld);
+        });
+
+        const container = document.getElementById('levelNodes');
+        container.innerHTML = '';
+
+        NODE_POSITIONS.forEach(([px, py], idx) => {
+            const lvlNum = idx + 1;
+            const title = w.levels[idx];
+            const isActive = lvlNum === selectedLevel;
+
+            const btn = document.createElement('button');
+            btn.className = `lvl-box absolute font-sci text-sm sm:text-base font-bold text-white w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center cursor-pointer ${isActive ? 'active' : ''}`;
+            btn.style.left = `${px}%`;
+            btn.style.top = `${py}%`;
+            btn.style.transform = 'translate(-50%, -50%)';
+            btn.textContent = lvlNum;
+            btn.title = `Level ${lvlNum}: ${title}`;
+
+            btn.addEventListener('click', () => {
+                Sound.click();
+                selectedLevel = lvlNum;
+                renderLevelMap();
+            });
+            btn.addEventListener('dblclick', () => {
+                selectedLevel = lvlNum;
+                startSelectedLevel();
+            });
+            container.appendChild(btn);
+
+            if (isActive) {
+                const label = document.createElement('div');
+                label.className = 'absolute px-2.5 py-0.5 rounded bg-[#050d1c]/95 border border-sky-400 text-sky-200 font-sci text-[10px] sm:text-xs font-bold whitespace-nowrap shadow-[0_0_12px_rgba(56,189,248,0.5)] pointer-events-none';
+                label.style.left = `${px}%`;
+                label.style.top = `calc(${py}% + 38px)`;
+                label.style.transform = 'translateX(-50%)';
+                label.textContent = title;
+                container.appendChild(label);
+            }
+        });
+
+        const cfg = getLevelConfig(selectedWorld, selectedLevel);
+        const infoTitle = document.getElementById('lvlInfoTitle');
+        const infoMeta = document.getElementById('lvlInfoMeta');
+        if (infoTitle) infoTitle.textContent = `Welt ${selectedWorld + 1} • Level ${selectedLevel}: ${cfg.title}`;
+        if (infoMeta) infoMeta.textContent = `Start: ${cfg.minerals}M / ${cfg.gas}G • Brutstätte: ${cfg.hiveHp} HP`;
+    }
+
+    document.querySelectorAll('.world-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            Sound.click();
+            selectedWorld = Number(btn.dataset.world);
+            selectedLevel = 1;
+            renderLevelMap();
+        });
+    });
+
+    document.getElementById('lvlBackBtn').addEventListener('click', () => {
+        Sound.click();
+        document.getElementById('levelOverlay').classList.add('hidden');
+        document.getElementById('startOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('lvlNextBtn').addEventListener('click', () => startSelectedLevel());
+
+    function openLevelMap() {
+        Sound.init();
+        Sound.click();
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('levelOverlay').classList.remove('hidden');
+        renderLevelMap();
+    }
+
+    function startSelectedLevel() {
+        Sound.init();
+        Sound.click();
+        const cfg = getLevelConfig(selectedWorld, selectedLevel);
+        const isRebellion = selectedWorld === 0 && selectedLevel === 2;
+        document.getElementById('levelOverlay').classList.add('hidden');
+        initWorld(false, isRebellion ? 'jungle' : 'desert');
+        state.minerals = cfg.minerals;
+        state.gas = cfg.gas;
+        state.waveTimer = cfg.waveTimer;
+        const hive = state.buildings.find(b => b.owner === ENEMY && b.type === 'hive');
+        if (hive) {
+            hive.maxHp = cfg.hiveHp;
+            hive.hp = cfg.hiveHp;
+        }
+        updateHud();
+        showToast(isRebellion
+            ? 'Level 2: Die Rebellion — Vernichte Rebellen-Kaserne & Vrafhagok-Brutstätte!'
+            : `Level ${selectedLevel}: ${cfg.title} gestartet!`, 'text-sky-300');
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => openLevelMap());
+    document.getElementById('restartBtn').addEventListener('click', () => openLevelMap());
 
     // --- EINGABEN ---
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -1588,16 +1945,18 @@
         if (e.button === 0) {
             if (state.buildMode === 'barracks' || state.buildMode === 'depot') {
                 const cost = STATS[state.buildMode].costMin;
+                const r = STATS[state.buildMode].radius;
+                const blockedByTree = state.biome === 'jungle' && state.trees.some(t => dist(wx, wy, t.x, t.y) < r + (t.trunkR || t.r * 0.42) + 4);
+                if (blockedByTree) {
+                    Sound.error(); showToast('Hier steht ein Baum im Weg!', 'text-rose-400');
+                    return;
+                }
                 if (state.minerals >= cost) {
                     state.minerals -= cost;
                     spawnBuilding(state.buildMode, PLAYER, wx, wy);
                     Sound.build();
                     showToast(`${STATS[state.buildMode].name} errichtet!`, 'text-emerald-300');
                 } else { Sound.error(); showToast('Nicht genug Mineralien!', 'text-rose-400'); }
-                state.buildMode = null; updateCommandCard(); return;
-            }
-            if (state.buildMode === 'attack') {
-                issueOrder(wx, wy, true);
                 state.buildMode = null; updateCommandCard(); return;
             }
             state.isDragging = true; state.dragStartX = mx; state.dragStartY = my;
